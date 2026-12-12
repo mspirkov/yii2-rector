@@ -56,8 +56,8 @@ final class ReplaceClassnameWithClassRector extends AbstractRector implements Do
             return null;
         }
 
-        // "self::className()" and "parent::className()" forward the caller's late static
-        // binding, so they are not equivalent to the compile-time "self::class"/"parent::class".
+        // `self::className()` and `parent::className()` forward late static binding, so they return the class the
+        // method was called on, which may be a subclass, unlike `self::class` and `parent::class`
         if ($this->isNames($node->class, ['self', 'parent'])) {
             return null;
         }

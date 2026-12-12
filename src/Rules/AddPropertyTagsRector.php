@@ -81,7 +81,12 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     /** @var list<string> */
     private const PROPERTY_TAG_NAMES = ['@property', '@property-read', '@property-write'];
 
-    /** @var list<class-string> */
+    /**
+     * The classes whose `__get()` and `__set()` call the getters and setters, so that a class inheriting them can have
+     * tags for its getters and setters.
+     *
+     * @var list<class-string>
+     */
     private const KNOWN_MAGIC_ACCESSOR_DECLARING_CLASSES = [
         BaseObject::class,
         Component::class,
@@ -349,6 +354,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Returns the tags each property should have, by tag name, from the getters and setters the class declares and the
+     * ones they pair with in its ancestors.
+     *
      * @return array<string, array<string, PropertyTypeInfo>>
      */
     private function collectDesiredPropertyTags(Class_ $class, ClassReflection $classReflection): array
@@ -367,6 +375,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             if ($getterProperty !== null && $this->paramAnalyzer->isAllParamsOptional($classMethod->getParams())) {
                 $getter = $this->resolveGetterType($classMethod, $classReflection, $methodName, $getterProperty);
                 if ($getter !== null) {
+                    // A getter without a description of its own takes the one of the method it overrides
                     if ($getter['description'] === '') {
                         $getter['description'] = $this->resolveAncestorDescription($classReflection, $methodName, true);
                     }
@@ -395,6 +404,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             }
         }
 
+        // A getter declared here pairs with a setter inherited from an ancestor, and the other way around
         foreach (array_keys($getters) as $propertyName) {
             if (isset($setters[$propertyName])) {
                 continue;
@@ -434,6 +444,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             ];
         }
 
+        // The tags an ancestor already has with the same types are inherited and aren't repeated
         foreach (array_keys($desiredTagsByProperty) as $propertyName) {
             if ($this->isRedundantWithAncestor($classReflection, $propertyName, $desiredTagsByProperty[$propertyName])) {
                 unset($desiredTagsByProperty[$propertyName]);
@@ -444,6 +455,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Returns the type and the description of the getter or the setter of the property that the class inherits, or
+     * `null` when it inherits none.
+     *
      * @return PropertyTypeInfo|null
      */
     private function resolveInheritedAccessorType(ClassReflection $classReflection, string $propertyName, bool $isGetter): ?array
@@ -469,6 +483,10 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         ];
     }
 
+    /**
+     * Returns the description of the `@return` tag of the getter or the `@param` tag of the setter that the method
+     * overrides, from the interfaces first and then the ancestors, or an empty string when none of them has one.
+     */
     private function resolveAncestorDescription(ClassReflection $classReflection, string $methodName, bool $isGetter): string
     {
         $description = $this->resolveDescriptionFromInterfaces($classReflection, $methodName, $isGetter);
@@ -490,6 +508,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
                 return $description;
             }
 
+            // Going on from the declaring class skips the ancestors that only inherit the method
             $ancestorClassReflection = $declaringClassReflection->getParentClass();
         }
 
@@ -502,6 +521,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             $declaringClassReflection->getNativeMethod($methodName)
         );
 
+        // A class without a source file, e.g. PHP's `IteratorAggregate`, has no AST to read the PHPDoc from
         if ($classMethod === null) {
             return '';
         }
@@ -545,10 +565,13 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Checks whether a tag of an ancestor already gives the property the readable and writable types the tags would.
+     *
      * @param array<string, PropertyTypeInfo> $desiredTags
      */
     private function isRedundantWithAncestor(ClassReflection $classReflection, string $propertyName, array $desiredTags): bool
     {
+        // The rule only gets here for a subclass of `BaseObject`, so there's always a parent
         /** @var ClassReflection $parentClass */
         $parentClass = $classReflection->getParentClass();
         $ancestorTag = $this->propertyTagResolver->resolve($parentClass, $propertyName);
@@ -574,6 +597,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             && $this->typesMatch($desiredWritableType, $ancestorTag->getWritableType());
     }
 
+    /**
+     * Checks whether the types are equal, where `null` stands for a property that isn't readable or isn't writable.
+     */
     private function typesMatch(?Type $desiredType, ?Type $ancestorType): bool
     {
         if ($desiredType === null || $ancestorType === null) {
@@ -619,6 +645,8 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             ];
         }
 
+        // A getter of a query in an ActiveRecord is a relation, whose property holds the related records, not the
+        // query, so one that isn't resolved above gets no tag
         $returnType = $this->resolveReturnType($classMethod, $classReflection, $methodName);
         if ($returnType !== null && $this->isActiveRecordActiveQueryGetter($returnType['type'], $classReflection)) {
             return null;
@@ -641,6 +669,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         return $this->normalizeDescription($returnTagValue !== null ? $returnTagValue->description : '');
     }
 
+    /**
+     * Strips the `*` that starts each continuation line of a multi-line PHPDoc description.
+     */
     private function normalizeDescription(string $description): string
     {
         $lines = explode("\n", $description);
@@ -654,6 +685,10 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         return trim(implode("\n", [$firstLine, ...$strippedLines]));
     }
 
+    /**
+     * Capitalizes the description and ends it with a period, unless it already ends with punctuation or a closing code
+     * fence, keeping its trailing newlines.
+     */
     private function finalizeDescriptionPunctuation(string $description): string
     {
         $body = ucfirst(rtrim($description, "\n"));
@@ -676,6 +711,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Returns the type of the property of a getter that returns a `hasOne()` or `hasMany()` relation: the related
+     * class, which may be `null` for `hasOne()`, or an array of it for `hasMany()`. Returns `null` for other getters.
+     *
      * @return array{typeNode: TypeNode, type: Type}|null
      */
     private function resolveRelationPropertyType(
@@ -726,6 +764,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             return true;
         }
 
+        // Without a nullable link attribute, the record may still be missing, unless an existing tag says otherwise
         $existingPropertyTag = $this->propertyTagResolver->resolve($classReflection, $propertyName);
         if ($existingPropertyTag === null) {
             return true;
@@ -736,6 +775,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         return $existingReadableType !== null && TypeCombinator::containsNull($existingReadableType);
     }
 
+    /**
+     * Checks whether the `@property` tag of an attribute that links the model to the related one allows `null`.
+     */
     private function isRelationNullable(MethodCall $methodCall, ClassReflection $classReflection): bool
     {
         foreach ($this->resolveLinkAttributeNames($methodCall) as $attributeName) {
@@ -767,6 +809,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
 
         $attributeNames = [];
 
+        // In a link like `['id' => 'customer_id']`, the values are the attributes of this model
         foreach ($linkArgument->items as $item) {
             if (!$item->value instanceof String_) {
                 return [];
@@ -779,6 +822,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Returns the first `hasOne()` or `hasMany()` call that a `return` of the method starts with, and whether it's
+     * `hasMany()`.
+     *
      * @param array<Node\Stmt> $stmts
      *
      * @return array{call: MethodCall, isMultiple: bool}|null
@@ -815,10 +861,14 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             return ['call' => $expr, 'isMultiple' => $this->isName($expr->name, 'hasMany')];
         }
 
+        // The relation call starts a chain like `$this->hasMany(...)->viaTable(...)`
         return $this->findRelationCallInExpr($expr->var);
     }
 
     /**
+     * Returns the related class of a relation call, as the class to compare types with and the name to write in the
+     * tag, or `null` when it isn't given as `::class`.
+     *
      * @return array{fqcn: string, displayName: string}|null
      */
     private function resolveRelatedClassNameFromCall(MethodCall $methodCall, ClassReflection $classReflection): ?array
@@ -837,9 +887,8 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             return null;
         }
 
-        // "self"/"static" are meaningful `@property` pseudo-types in their own right — keep them
-        // as the display text verbatim, but resolve them to the enclosing class for the
-        // (comparison-only) PHPStan Type, since ObjectType('self') isn't a real class.
+        // A tag can name `self` and `static` too, so they're written as they are, but `ObjectType` needs the class
+        // they stand for
         if ($this->isNames($classArgument->class, ['self', 'static'])) {
             return [
                 'fqcn' => $classReflection->getName(),
@@ -847,9 +896,8 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             ];
         }
 
-        // "parent" is left unresolved: unlike self/static, it needs the parent class's own
-        // reflection to back the comparison Type, which isn't worth the extra plumbing for what
-        // is, in practice, a very rare way to declare an ActiveRecord relation.
+        // Resolving `parent` would need the reflection of the parent class, which isn't worth it for a relation that
+        // is hardly ever declared this way
         if ($this->isName($classArgument->class, 'parent')) {
             return null;
         }
@@ -859,6 +907,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         return ['fqcn' => $fqcn, 'displayName' => $this->resolveClassDisplayName($classArgument->class)];
     }
 
+    /**
+     * Returns the class name as the code spells it, e.g. imported, rather than resolved.
+     */
     private function resolveClassDisplayName(Node $classNameNode): string
     {
         /** @var Name $originalName */
@@ -868,6 +919,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Returns the type and the description of the getter from its `@return` tag, or else from its native return type,
+     * or `null` when the tag has a conditional type.
+     *
      * @return PropertyTypeInfo|null
      */
     private function resolveReturnType(ClassMethod $classMethod, ClassReflection $classReflection, string $methodName): ?array
@@ -876,6 +930,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         $returnTagValue = $methodPhpDocInfo->getReturnTagValue();
 
         if ($returnTagValue !== null) {
+            // A conditional type depends on the arguments, which reading a property doesn't pass
             if ($this->typeAnalyzer->isConditionalType($returnTagValue->type)) {
                 return null;
             }
@@ -900,6 +955,8 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Returns the same as `resolveReturnType()` for the first parameter of the setter.
+     *
      * @return PropertyTypeInfo|null
      */
     private function resolveFirstParamType(ClassMethod $classMethod, ClassReflection $classReflection, string $methodName): ?array
@@ -938,6 +995,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         return ['typeNode' => $typeNode, 'type' => $type, 'description' => ''];
     }
 
+    /**
+     * Returns the PHPDoc type node of a native type as declared, or `null` for a type it doesn't cover, e.g. a union.
+     */
     private function resolveNativeTypeNode(?Node $typeNode): ?TypeNode
     {
         if ($typeNode instanceof NullableType) {
@@ -958,6 +1018,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Updates the class PHPDoc so that the property has the tags: the existing tags of the property are updated in
+     * place or removed, and the missing ones are added. Returns whether anything changed.
+     *
      * @param array<string, PropertyTypeInfo> $desiredTags
      */
     private function applyPropertyTag(
@@ -983,6 +1046,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
 
         foreach ($phpDocNode->children as $child) {
             if ($child instanceof PhpDocTagNode && in_array($child, $existingTagNodes, true)) {
+                // A tag the property no longer needs, e.g. `@property` split into `-read` and `-write`, is dropped
                 if (isset($remainingTags[$child->name])) {
                     $remainingTag = $remainingTags[$child->name];
                     $child->value = new PropertyTagValueNode(
@@ -1015,6 +1079,8 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             );
         }
 
+        // New tags go after the existing ones of the property, else after the last `@property` tag, else before the
+        // first configured tag, else at the end
         array_splice(
             $children,
             $insertAt ?? $lastPropertyTagIndex ?? $this->resolveInsertBeforeConfiguredTagIndex($children) ?? count($children),
@@ -1028,6 +1094,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     }
 
     /**
+     * Keeps the type and the description of an existing tag where the accessor's type is an implicit `mixed`, e.g. of
+     * a parameter without a type.
+     *
      * @param list<array{tagNode: PhpDocTagNode, value: PropertyTagValueNode}> $existingTags
      * @param array<string, PropertyTypeInfo> $desiredTags
      *
@@ -1040,11 +1109,12 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             $existingValueByTagName[$existingTag['tagNode']->name] = $existingTag['value'];
         }
 
-        // When the only existing tag's direction is also being corrected (e.g. @property -> @property-read),
-        // its type has no same-named counterpart to match against but is still the sole, unambiguous candidate.
+        // When the kind of the only existing tag changes too, e.g. from `@property` to `@property-read`, no desired tag
+        // has its name, but its type is still the one to keep
         $soleExistingValue = count($existingTags) === 1 ? $existingTags[0]['value'] : null;
 
         foreach ($desiredTags as $tagName => $tag) {
+            // An explicit `mixed` is what the accessor declares, so it replaces the existing type
             if (!$tag['type'] instanceof MixedType || $tag['type']->isExplicitMixed()) {
                 continue;
             }
@@ -1183,6 +1253,9 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         return true;
     }
 
+    /**
+     * Checks whether the descriptions differ only in whitespace, e.g. in where their lines wrap.
+     */
     private function isDescriptionsEquivalent(string $existingDescription, string $desiredDescription): bool
     {
         return StringHelper::collapseWhitespace($existingDescription) === StringHelper::collapseWhitespace($desiredDescription);

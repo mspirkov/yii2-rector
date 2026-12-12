@@ -80,6 +80,7 @@ final class RemoveRedundantHtmlEncodeRector extends AbstractRector implements Do
 
         $scope = ScopeFetcher::fetch($node);
 
+        // A numeric string has none of the characters `htmlspecialchars()` escapes, so `$doubleEncode` changes nothing
         if (!$scope->getType($arg->value)->isNumericString()->yes()) {
             return null;
         }

@@ -99,6 +99,7 @@ final class ReplaceAppRequestResponseWithThisRector extends AbstractRector imple
 
     private function isCurrentThisControllerType(Node $node): bool
     {
+        // With the attributes of the node, `$this` gets its type from the scope the node is in
         $thisVariable = new Variable('this');
         $thisVariable->setAttributes($node->getAttributes());
 

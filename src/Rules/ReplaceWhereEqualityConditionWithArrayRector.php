@@ -23,6 +23,9 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
     /** @var list<string> */
     private const WHERE_METHODS = ['where', 'andWhere', 'orWhere'];
 
+    /**
+     * The text before the value: a column name, possibly qualified with a table name, and `=`.
+     */
     private const COLUMN_PATTERN = '/^(?<column>[a-zA-Z_][a-zA-Z0-9_.]*)\s*=\s*$/';
 
     public function getRuleDefinition(): RuleDefinition
@@ -84,6 +87,9 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
     }
 
     /**
+     * Returns the column and the value of a condition that compares one with the other, or `null` for any other
+     * condition.
+     *
      * @return array{0: string, 1: Expr}|null
      */
     private function resolveColumnValuePair(Expr $condition): ?array
@@ -104,6 +110,7 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
      */
     private function resolveFromInterpolatedString(InterpolatedString $interpolatedString): ?array
     {
+        // Text after the value, e.g. `AND` with another condition, has no place in the array condition
         if (\count($interpolatedString->parts) !== 2) {
             return null;
         }
@@ -128,6 +135,7 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
      */
     private function resolveFromConcat(Concat $concat): ?array
     {
+        // `.` is left-associative, so text concatenated after the value puts another `Concat` on the left
         if (!$concat->left instanceof String_) {
             return null;
         }

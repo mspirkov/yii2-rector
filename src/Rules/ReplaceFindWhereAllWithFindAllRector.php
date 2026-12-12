@@ -54,6 +54,7 @@ final class ReplaceFindWhereAllWithFindAllRector extends AbstractRector implemen
             return null;
         }
 
+        // `findAll()` has no parameter for the connection that `all()` takes
         if ($node->getArgs() !== []) {
             return null;
         }
@@ -68,12 +69,14 @@ final class ReplaceFindWhereAllWithFindAllRector extends AbstractRector implemen
             return null;
         }
 
+        // `findAll()` has no parameter for the `$params` of `where()`
         if (\count($whereCall->getArgs()) !== 1) {
             return null;
         }
 
         $condition = $whereCall->getArgs()[0]->value;
 
+        // `findAll()` takes a condition that isn't an associative array, e.g. a list, for primary key values
         if (!$condition instanceof Array_ || !$this->isAssociativeArrayLiteral($condition)) {
             return null;
         }
@@ -99,6 +102,10 @@ final class ReplaceFindWhereAllWithFindAllRector extends AbstractRector implemen
         return new StaticCall($findCall->class, 'findAll', $whereCall->getArgs());
     }
 
+    /**
+     * Checks whether the array has items and string literal keys only, so that `ArrayHelper::isAssociative()` is `true`
+     * for it.
+     */
     private function isAssociativeArrayLiteral(Array_ $array): bool
     {
         if ($array->items === []) {

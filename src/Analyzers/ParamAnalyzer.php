@@ -7,6 +7,10 @@ namespace MSpirkov\Yii2\Rector\Analyzers;
 use PhpParser\Node\Param;
 use ReflectionParameter;
 
+/**
+ * Checks whether a method can be called without arguments or with only the first one, by its parameters in the AST or
+ * in the native reflection.
+ */
 final class ParamAnalyzer
 {
     /**

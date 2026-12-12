@@ -7,6 +7,10 @@ namespace MSpirkov\Yii2\Rector\Analyzers;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 
+/**
+ * Checks how `BaseObject::__get()` and `BaseObject::__set()` reach the properties of a class through its getters and
+ * setters.
+ */
 final class BaseObjectAnalyzer
 {
     private ParamAnalyzer $paramAnalyzer;
@@ -16,8 +20,15 @@ final class BaseObjectAnalyzer
         $this->paramAnalyzer = $paramAnalyzer;
     }
 
-    public function findPropertyUsableMethod(ClassReflection $classReflection, string $propertyName, bool $isGetter): ?ReflectionMethod
-    {
+    /**
+     * Returns the getter or the setter of the property that `BaseObject::__get()` or `BaseObject::__set()` can call, or
+     * `null` when the class has none.
+     */
+    public function findPropertyUsableMethod(
+        ClassReflection $classReflection,
+        string $propertyName,
+        bool $isGetter
+    ): ?ReflectionMethod {
         $methodName = ($isGetter ? 'get' : 'set') . ucfirst($propertyName);
 
         $nativeReflection = $classReflection->getNativeReflection();
@@ -32,10 +43,12 @@ final class BaseObjectAnalyzer
 
         $parameters = $reflectionMethod->getParameters();
 
+        // `__get()` calls the getter without arguments
         if ($isGetter) {
             return $this->paramAnalyzer->isAllNativeParamsOptional($parameters) ? $reflectionMethod : null;
         }
 
+        // `__set()` calls the setter with the value as its only argument
         if ($parameters === [] || !$this->paramAnalyzer->isAllNativeParamsOptionalAfterFirst($parameters)) {
             return null;
         }
@@ -48,6 +61,10 @@ final class BaseObjectAnalyzer
         return $this->findPropertyUsableMethod($classReflection, $propertyName, $isGetter) !== null;
     }
 
+    /**
+     * Checks whether the class has a public property of the name, which PHP accesses directly, without calling the
+     * getter or the setter.
+     */
     public function hasConflictingNativeProperty(ClassReflection $classReflection, string $propertyName): bool
     {
         return $classReflection->hasNativeProperty($propertyName)
@@ -55,6 +72,9 @@ final class BaseObjectAnalyzer
     }
 
     /**
+     * Checks whether the `__get()` or the `__set()` of the class is declared by a class other than the known ones, so
+     * that its magic properties may have no getters or setters behind them.
+     *
      * @param list<class-string> $knownDeclaringClasses
      */
     public function hasCustomMagicAccessors(ClassReflection $classReflection, array $knownDeclaringClasses): bool
