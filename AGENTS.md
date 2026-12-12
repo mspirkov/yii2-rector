@@ -80,8 +80,8 @@ README.md                      Has a machine-generated "Rules" section — never
    if `ConfigurableRectorInterface` is implemented, a plain description of each configuration option
    (name, shape, default). Don't describe implementation-level subtleties or edge-case behavior
    there (e.g. "an implicit `mixed` won't overwrite an already-more-precise tag, but an explicit one
-   will") — that reasoning belongs in the code itself (names, and a comment only where the *why*
-   isn't obvious from the code), not in the user-facing/README-facing description text. This text
+   will") — that reasoning belongs in the code itself (names, and comments as described in "Code
+   comments" below), not in the user-facing/README-facing description text. This text
    ends up verbatim in `README.md` (see below), so it should read like end-user documentation, not
    an implementation note.
 
@@ -244,6 +244,29 @@ and doubles as documentation of the guard's intent. See `ReplaceClassnameWithCla
 `Fixture/*_skipped.php.inc` files for six worked examples (forwarding `self`/`parent` calls, a
 dynamic/non-literal class expression, extra arguments, an unrelated method name, and an unrelated
 class).
+
+## Code comments
+
+Comment what a reader would otherwise have to reconstruct. A `//` comment says why: the case a
+guard clause skips, the Yii runtime behavior the code mirrors (e.g. `BaseObject::__set()` passing
+the value as the setter's only argument), the Rector or PHPStan behavior it relies on. A line the
+code already explains stays bare. Existing comments stay when the code changes, updated along with
+it.
+
+- Every class outside `src/Rules/` gets a short PHPDoc description of what it checks, resolves or
+  represents, unless its name says everything (`StringHelper`). A rule class is described by its
+  `getRuleDefinition()` instead.
+- A method gets one when its name and signature leave the contract open, e.g. what `null` or an
+  empty string means. Constructors and Rector's interface methods (`getRuleDefinition()`,
+  `getNodeTypes()`, `refactor()`, `configure()`) don't.
+- A constant or property whose values need explaining gets the explanation as its docblock's
+  description, above the `@var` tag if it has one (see
+  `ReplaceExistenceCheckWithExistsRector::COUNT_POLARITY_BY_OPERATOR`).
+- A single-sentence `//` comment has no trailing period; a longer one, like every PHPDoc
+  description, is full sentences. A `//` comment that follows a statement has a blank line above
+  it; one that opens a block doesn't.
+- Comments wrap at 120 characters, and a wrapped PHPDoc description continues at the left margin,
+  one space after the `*`.
 
 ## Gotchas learned the hard way
 

@@ -102,6 +102,9 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
         return $node;
     }
 
+    /**
+     * Returns the array that `rules()` returns when that `return` is its only statement, or `null` otherwise.
+     */
     private function matchTopLevelArray(ClassMethod $classMethod): ?Array_
     {
         $stmts = $classMethod->stmts;
@@ -124,6 +127,8 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
     }
 
     /**
+     * Returns the rules that can be merged, each with its position in the array, its attributes and its other items.
+     *
      * @return list<array{index: int, attrExprs: list<Expr>, restItems: list<ArrayItem>, tupleArray: Array_}>
      */
     private function resolveTuples(Array_ $topArray): array
@@ -147,10 +152,14 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
     }
 
     /**
+     * Splits a rule into its attributes and the items after them, or returns `null` when it isn't a list of the
+     * attributes, the validator and its options.
+     *
      * @return array{attrExprs: list<Expr>, restItems: list<ArrayItem>, tupleArray: Array_}|null
      */
     private function parseTuple(ArrayItem $topItem): ?array
     {
+        // A key lets other code refer to the rule, e.g. to unset it from `parent::rules()` in a subclass
         if ($topItem->byRef || $topItem->unpack || $topItem->key !== null) {
             return null;
         }
@@ -193,6 +202,8 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
     }
 
     /**
+     * Returns the attributes of a rule, given as one or as an array, or none when the array isn't a plain list.
+     *
      * @return list<Expr>
      */
     private function resolveAttributeExprs(Expr $expr): array
@@ -224,6 +235,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
         $indicesByKey = [];
 
         foreach ($tuples as $tuple) {
+            // The validator and the options print the same, whatever their formatting and comments
             $key = $this->nodeComparator->printWithoutComments($tuple['restItems']);
             $indicesByKey[$key][] = $tuple['index'];
         }
@@ -240,6 +252,8 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
     }
 
     /**
+     * Moves the attributes of the rules in each group into the first of them and removes the others.
+     *
      * @param list<array{index: int, attrExprs: list<Expr>, restItems: list<ArrayItem>, tupleArray: Array_}> $tuples
      * @param list<list<int>> $groups
      */
@@ -265,6 +279,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
                 }
             }
 
+            // Duplicate rules of a single attribute merge into a rule of that attribute alone
             $newAttributeExpr = \count($mergedAttrExprs) === 1
                 ? $mergedAttrExprs[0]
                 : new Array_($this->createArrayItems($mergedAttrExprs));

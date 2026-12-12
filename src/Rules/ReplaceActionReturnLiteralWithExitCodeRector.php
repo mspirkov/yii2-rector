@@ -97,6 +97,7 @@ final class ReplaceActionReturnLiteralWithExitCodeRector extends AbstractRector 
             return null;
         }
 
+        // A web action returns the response content, where `0` and `1` aren't exit codes
         if (!$this->isInsideConsoleController($node)) {
             return null;
         }

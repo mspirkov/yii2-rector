@@ -6,6 +6,10 @@ namespace MSpirkov\Yii2\Rector\ValueObjects;
 
 use InvalidArgumentException;
 
+/**
+ * The `skippedClasses` option of the `@property` tag rules: the classes skipped entirely, given as list values, and the
+ * properties skipped in a class, given as its name mapped to theirs.
+ */
 final class PropertyTagSkipConfiguration
 {
     /** @var list<string> */
@@ -24,12 +28,17 @@ final class PropertyTagSkipConfiguration
         $this->skippedPropertiesByClass = $skippedPropertiesByClass;
     }
 
+    /**
+     * Returns a configuration that skips nothing, which applies until the rule is configured.
+     */
     public static function init(): self
     {
         return new self([], []);
     }
 
     /**
+     * Reads the option from the configuration of the rule, which skips nothing when it isn't set.
+     *
      * @param mixed[] $configuration
      */
     public static function fromConfiguration(array $configuration, string $configurationKey): self

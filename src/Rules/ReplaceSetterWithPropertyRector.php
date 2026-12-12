@@ -93,9 +93,8 @@ final class ReplaceSetterWithPropertyRector extends AbstractRector implements Do
      */
     public function refactor(Node $node): ?Node
     {
-        // refactor() runs top-down, so the outer call of a chain is always visited before
-        // the inner one: mark the inner call here so it is never rewritten into a property
-        // assignment, which would return the assigned value instead of the object and break the chain.
+        // Calls in a chain stay as they are, since an assignment returns the value, not the object the next call
+        // needs. The outer call is visited before the inner one, so it marks the inner one for the check below.
         if ($node->var instanceof MethodCall) {
             $node->var->setAttribute(self::CHAINED_METHOD_CALL_ATTRIBUTE, true);
 
@@ -161,10 +160,12 @@ final class ReplaceSetterWithPropertyRector extends AbstractRector implements Do
         string $propertyName,
         string $methodName
     ): bool {
+        // `BaseObject::__set()` only calls a method the class declares, not one from a `@method` tag
         if (!$classReflection->hasNativeMethod($methodName)) {
             return false;
         }
 
+        // PHP accesses a public property directly, without calling the setter
         if ($classReflection->hasNativeProperty($propertyName) && $classReflection->getNativeProperty(
             $propertyName
         )->isPublic()) {
@@ -188,6 +189,7 @@ final class ReplaceSetterWithPropertyRector extends AbstractRector implements Do
         $propertyType = $propertyTag->getWritableType();
         $paramType = $parameters[0]->getType();
 
+        // Two `mixed` types are equal without showing that the tag describes the setter
         if ($propertyType instanceof MixedType || $paramType instanceof MixedType) {
             return false;
         }

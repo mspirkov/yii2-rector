@@ -6,6 +6,10 @@ namespace MSpirkov\Yii2\Rector\ValueObjects;
 
 use InvalidArgumentException;
 
+/**
+ * The `insertBeforeTags` option of `AddPropertyTagsRector`: the tags before which new `@property` tags go in a PHPDoc
+ * that has none yet.
+ */
 final class PropertyTagInsertBeforeConfiguration
 {
     /** @var list<string> */
@@ -22,12 +26,17 @@ final class PropertyTagInsertBeforeConfiguration
         $this->tagNames = $tagNames;
     }
 
+    /**
+     * Returns the default tag names, which apply until the rule is configured.
+     */
     public static function init(): self
     {
         return new self(self::DEFAULT_TAG_NAMES);
     }
 
     /**
+     * Reads the option from the configuration of the rule, falling back to the default tag names when it isn't set.
+     *
      * @param mixed[] $configuration
      */
     public static function fromConfiguration(array $configuration, string $configurationKey): self

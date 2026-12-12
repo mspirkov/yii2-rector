@@ -28,7 +28,12 @@ use yii\db\QueryInterface;
 
 final class ReplaceExistenceCheckWithExistsRector extends AbstractRector implements DocumentedRuleInterface
 {
-    /** @var array<class-string<BinaryOp>, array<int, bool>> */
+    /**
+     * For an operator with `count()` on its left, the literal on its right at which the comparison checks that a row
+     * exists (`true`) or that none does (`false`).
+     *
+     * @var array<class-string<BinaryOp>, array<int, bool>>
+     */
     private const COUNT_POLARITY_BY_OPERATOR = [
         Greater::class => [0 => true],
         GreaterOrEqual::class => [1 => true],
@@ -40,7 +45,11 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
         Equal::class => [0 => false],
     ];
 
-    /** @var array<class-string<BinaryOp>, class-string<BinaryOp>> */
+    /**
+     * The operators that change when the operands swap, to read `0 < count()` as `count() > 0`.
+     *
+     * @var array<class-string<BinaryOp>, class-string<BinaryOp>>
+     */
     private const FLIPPED_OPERATOR = [
         Greater::class => Smaller::class,
         Smaller::class => Greater::class,
@@ -48,7 +57,11 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
         SmallerOrEqual::class => GreaterOrEqual::class,
     ];
 
-    /** @var array<class-string<BinaryOp>, bool> */
+    /**
+     * Whether `one()` compared with `null` by the operator checks that a row exists.
+     *
+     * @var array<class-string<BinaryOp>, bool>
+     */
     private const ONE_POLARITY_BY_OPERATOR = [
         NotIdentical::class => true,
         Identical::class => false,
@@ -128,6 +141,9 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
     }
 
     /**
+     * Returns the query whose `count()` is compared and whether the comparison checks that a row exists, or `null`
+     * when it isn't a comparison that `exists()` can replace.
+     *
      * @return array{0: Expr, 1: bool}|null
      */
     private function matchCountComparison(BinaryOp $node): ?array
@@ -154,6 +170,7 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
             return null;
         }
 
+        // `count('column')` counts only the rows where the column isn't `null`
         if ($countCall->getArgs() !== []) {
             return null;
         }
@@ -162,6 +179,8 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
     }
 
     /**
+     * Returns the same as `matchCountComparison()` for `one()` compared with `null`.
+     *
      * @return array{0: Expr, 1: bool}|null
      */
     private function matchOneNullComparison(BinaryOp $node): ?array

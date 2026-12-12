@@ -8,6 +8,9 @@ use PHPStan\PhpDocParser\Ast\Type\ConditionalTypeForParameterNode;
 use PHPStan\PhpDocParser\Ast\Type\ConditionalTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 
+/**
+ * Checks the kinds of PHPDoc type nodes.
+ */
 final class TypeAnalyzer
 {
     public function isConditionalType(TypeNode $typeNode): bool

@@ -34,7 +34,12 @@ final class RemoveRedundantPropertyTagsRector extends AbstractRector implements 
     /** @var list<string> */
     private const PROPERTY_TAG_NAMES = ['@property', '@property-read', '@property-write'];
 
-    /** @var list<class-string> */
+    /**
+     * The classes whose `__get()` and `__set()` a class can inherit for its tags to be checked against its getters and
+     * setters. `BaseActiveRecord` and `DynamicModel` are left out, since their attributes have tags without accessors.
+     *
+     * @var list<class-string>
+     */
     private const KNOWN_MAGIC_ACCESSOR_DECLARING_CLASSES = [BaseObject::class, Component::class];
 
     private ReflectionProvider $reflectionProvider;
@@ -181,6 +186,8 @@ final class RemoveRedundantPropertyTagsRector extends AbstractRector implements 
     }
 
     /**
+     * Returns the tags of the properties that have neither a getter nor a setter.
+     *
      * @param PhpDocTagNode[] $tagNodes
      *
      * @return list<PhpDocTagNode>
@@ -204,10 +211,12 @@ final class RemoveRedundantPropertyTagsRector extends AbstractRector implements 
                 continue;
             }
 
+            // The tag of a public property documents the property itself, not a getter or a setter
             if ($this->baseObjectAnalyzer->hasConflictingNativeProperty($classReflection, $propertyName)) {
                 continue;
             }
 
+            // Either accessor keeps the tag, whatever its kind: correcting the kind is up to `AddPropertyTagsRector`
             if ($this->baseObjectAnalyzer->hasPropertyUsableMethod($classReflection, $propertyName, true)) {
                 continue;
             }

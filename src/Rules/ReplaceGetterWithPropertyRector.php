@@ -139,10 +139,12 @@ final class ReplaceGetterWithPropertyRector extends AbstractRector implements Do
         string $propertyName,
         string $methodName
     ): bool {
+        // `BaseObject::__get()` only calls a method the class declares, not one from a `@method` tag
         if (!$classReflection->hasNativeMethod($methodName)) {
             return false;
         }
 
+        // PHP accesses a public property directly, without calling the getter
         if ($classReflection->hasNativeProperty($propertyName) && $classReflection->getNativeProperty(
             $propertyName
         )->isPublic()) {
@@ -160,6 +162,7 @@ final class ReplaceGetterWithPropertyRector extends AbstractRector implements Do
             $classReflection->getNativeMethod($methodName)->getVariants()
         )->getReturnType();
 
+        // Two `mixed` types are equal without showing that the tag describes the getter
         if ($propertyType instanceof MixedType || $returnType instanceof MixedType) {
             return false;
         }
