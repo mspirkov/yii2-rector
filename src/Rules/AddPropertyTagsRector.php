@@ -593,14 +593,14 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
             }
         }
 
-        return $this->typesMatch($desiredReadableType, $ancestorTag->getReadableType())
-            && $this->typesMatch($desiredWritableType, $ancestorTag->getWritableType());
+        return $this->areTypesEqual($desiredReadableType, $ancestorTag->getReadableType())
+            && $this->areTypesEqual($desiredWritableType, $ancestorTag->getWritableType());
     }
 
     /**
      * Checks whether the types are equal, where `null` stands for a property that isn't readable or isn't writable.
      */
-    private function typesMatch(?Type $desiredType, ?Type $ancestorType): bool
+    private function areTypesEqual(?Type $desiredType, ?Type $ancestorType): bool
     {
         if ($desiredType === null || $ancestorType === null) {
             return $desiredType === $ancestorType;
@@ -1032,7 +1032,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
         $existingTags = $this->getExistingPropertyTagNodes($classPhpDocInfo, $propertyName);
         $desiredTags = $this->preserveExistingTypesOverUnresolvedMixed($existingTags, $desiredTags, $contextNode);
 
-        if ($this->matchesDesired($existingTags, $desiredTags, $contextNode)) {
+        if ($this->isMatchingDesired($existingTags, $desiredTags, $contextNode)) {
             return false;
         }
 
@@ -1145,7 +1145,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
     private function resolveInsertBeforeConfiguredTagIndex(array $children): ?int
     {
         foreach ($children as $index => $child) {
-            if ($child instanceof PhpDocTagNode && $this->insertBeforeTagsConfiguration->containsTagName($child->name)) {
+            if ($child instanceof PhpDocTagNode && $this->insertBeforeTagsConfiguration->hasTagName($child->name)) {
                 return $index;
             }
         }
@@ -1218,7 +1218,7 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
      * @param list<array{tagNode: PhpDocTagNode, value: PropertyTagValueNode}> $existingTags
      * @param array<string, PropertyTypeInfo> $desiredTags
      */
-    private function matchesDesired(array $existingTags, array $desiredTags, Node $contextNode): bool
+    private function isMatchingDesired(array $existingTags, array $desiredTags, Node $contextNode): bool
     {
         if (count($existingTags) !== count($desiredTags)) {
             return false;

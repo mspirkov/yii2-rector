@@ -244,6 +244,19 @@ and doubles as documentation of the guard's intent. See `ReplaceClassnameWithCla
 dynamic/non-literal class expression, extra arguments, an unrelated method name, and an unrelated
 class).
 
+## Naming
+
+A method that checks something and returns `bool` is named as a predicate, starting with `is`,
+`has`, `can`, `should`, `are` or a similar verb: `isRelationNullable()`, `hasEqualExpr()`,
+`areTypesEqual()`, `isMatchingDesired()`. This covers every method: private helpers, public methods
+of classes outside `src/Rules/`, and methods in a rule's `CodeSample` (`isEmailTaken()`). Two kinds
+keep their own names:
+
+- A method that does work and reports whether it changed anything is an action, not a check:
+  `applyPropertyTag()`.
+- A method that mirrors a Yii API the rule reacts to keeps Yii's name, as in fixture/`Source/`
+  getters like `getHasChanged()` or `getActive()`.
+
 ## Code comments
 
 Comment what a reader would otherwise have to reconstruct. A `//` comment says why: the case a

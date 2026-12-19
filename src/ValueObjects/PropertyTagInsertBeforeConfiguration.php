@@ -64,7 +64,7 @@ final class PropertyTagInsertBeforeConfiguration
         return new self(array_values($tagNames));
     }
 
-    public function containsTagName(string $tagName): bool
+    public function hasTagName(string $tagName): bool
     {
         return in_array($tagName, $this->tagNames, true);
     }

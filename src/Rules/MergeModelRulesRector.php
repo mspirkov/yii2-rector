@@ -273,7 +273,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
 
             foreach ($indices as $index) {
                 foreach ($tuplesByIndex[$index]['attrExprs'] as $attrExpr) {
-                    if (!$this->containsEqualExpr($mergedAttrExprs, $attrExpr)) {
+                    if (!$this->hasEqualExpr($mergedAttrExprs, $attrExpr)) {
                         $mergedAttrExprs[] = $attrExpr;
                     }
                 }
@@ -305,7 +305,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
     /**
      * @param list<Expr> $exprs
      */
-    private function containsEqualExpr(array $exprs, Expr $expr): bool
+    private function hasEqualExpr(array $exprs, Expr $expr): bool
     {
         foreach ($exprs as $existingExpr) {
             if ($this->nodeComparator->areNodesEqual($existingExpr, $expr)) {
