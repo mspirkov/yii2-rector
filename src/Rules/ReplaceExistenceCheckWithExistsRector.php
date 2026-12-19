@@ -86,24 +86,24 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
-                        public function emailIsTaken(string $email): bool
+                        public function isEmailTaken(string $email): bool
                         {
                             return User::find()->where(['email' => $email])->one() !== null;
                         }
 
-                        public function emailIsAvailable(string $email): bool
+                        public function isEmailAvailable(string $email): bool
                         {
                             return User::find()->where(['email' => $email])->count() < 1;
                         }
                         CODE_SAMPLE
                     ,
                     <<<'CODE_SAMPLE'
-                        public function emailIsTaken(string $email): bool
+                        public function isEmailTaken(string $email): bool
                         {
                             return User::find()->where(['email' => $email])->exists();
                         }
 
-                        public function emailIsAvailable(string $email): bool
+                        public function isEmailAvailable(string $email): bool
                         {
                             return !User::find()->where(['email' => $email])->exists();
                         }

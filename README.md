@@ -365,13 +365,13 @@ Replace the deprecated `yii\base\BaseObject::className()` call with the native `
 Replace an existence check on a `yii\db\QueryInterface` result with the cheaper `->exists()` call. Recognises a `->count()` comparison against the boundary literals `0`/`1` (in either operand order) and a strict `->one() !== null` / `->one() === null` check. A check that means "no rows" (e.g. `count() < 1`, `one() === null`) is rewritten to the negated `!exists()`, not `exists()`. Only the boundary comparisons that map unambiguously onto a presence/absence question are recognised — `count() > 1`, for instance, is left untouched
 
 ```diff
- public function emailIsTaken(string $email): bool
+ public function isEmailTaken(string $email): bool
  {
 -    return User::find()->where(['email' => $email])->one() !== null;
 +    return User::find()->where(['email' => $email])->exists();
  }
 
- public function emailIsAvailable(string $email): bool
+ public function isEmailAvailable(string $email): bool
  {
 -    return User::find()->where(['email' => $email])->count() < 1;
 +    return !User::find()->where(['email' => $email])->exists();
