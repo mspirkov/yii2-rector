@@ -202,8 +202,7 @@ Follow the standard `rector/rector` fixture-test convention:
 
 `tests/RulesDocumentationTest.php` scans `src/Rules/*.php`, instantiates every rule class, and
 renders each one's `getRuleDefinition()` (description + a real unified diff of its code sample,
-via `sebastian/diff`'s `Differ`/`DiffOnlyOutputBuilder` — already a transitive PHPUnit dependency,
-no new `composer.json` entry needed) into the block between the `<!-- rules-list:start -->` /
+via `sebastian/diff`'s `Differ`/`DiffOnlyOutputBuilder`) into the block between the `<!-- rules-list:start -->` /
 `<!-- rules-list:end -->` markers in `README.md`.
 
 **The test *always* rewrites that section on every run, then asserts the freshly-generated content
