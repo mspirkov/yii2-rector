@@ -188,7 +188,7 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
         }
 
         // A class or function declared at the top level is visited as a scope of its own
-        return \array_values(\array_filter(
+        return array_values(array_filter(
             $node->stmts,
             static fn(Stmt $stmt): bool => !$stmt instanceof ClassLike && !$stmt instanceof Function_,
         ));
@@ -318,7 +318,7 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
         // A chain that starts from a variable holding something else, like `$customer->getOrders()`, builds a new query
         if (
             !$chainRoot instanceof Variable
-            || !\is_string($chainRoot->name)
+            || !is_string($chainRoot->name)
             || !$this->isObjectType($chainRoot, new ObjectType(QueryInterface::class))
         ) {
             return false;
