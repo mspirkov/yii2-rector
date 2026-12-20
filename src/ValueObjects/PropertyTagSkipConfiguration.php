@@ -9,6 +9,8 @@ use InvalidArgumentException;
 /**
  * The `skippedClasses` option of the `@property` tag rules: the classes skipped entirely, given as list values, and the
  * properties skipped in a class, given as its name mapped to theirs.
+ *
+ * @internal
  */
 final class PropertyTagSkipConfiguration
 {
