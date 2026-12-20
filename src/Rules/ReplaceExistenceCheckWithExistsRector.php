@@ -238,11 +238,11 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
         if ($node->left instanceof MethodCall && $this->isName($node->left->name, 'count')) {
             $countCall = $node->left;
             $literal = $node->right;
-            $operatorClass = \get_class($node);
+            $operatorClass = get_class($node);
         } elseif ($node->right instanceof MethodCall && $this->isName($node->right->name, 'count')) {
             $countCall = $node->right;
             $literal = $node->left;
-            $operatorClass = self::FLIPPED_OPERATOR[\get_class($node)] ?? \get_class($node);
+            $operatorClass = self::FLIPPED_OPERATOR[get_class($node)] ?? get_class($node);
         } else {
             return null;
         }
@@ -272,7 +272,7 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
      */
     private function matchOneNullComparison(BinaryOp $node): ?array
     {
-        $polarity = self::ONE_POLARITY_BY_OPERATOR[\get_class($node)] ?? null;
+        $polarity = self::ONE_POLARITY_BY_OPERATOR[get_class($node)] ?? null;
 
         if ($polarity === null) {
             return null;

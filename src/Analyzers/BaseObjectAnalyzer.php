@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace MSpirkov\Yii2\Rector\Analyzers;
 
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 
 /**
  * Checks how `BaseObject::__get()` and `BaseObject::__set()` reach the properties of a class through its getters and
  * setters.
+ *
+ * @internal
  */
 final class BaseObjectAnalyzer
 {
@@ -69,6 +72,25 @@ final class BaseObjectAnalyzer
     {
         return $classReflection->hasNativeProperty($propertyName)
             && $classReflection->getNativeProperty($propertyName)->isPublic();
+    }
+
+    /**
+     * Checks whether the scope can access a native property of the name. PHP then reads or writes the property
+     * directly, or fails to write it when its set visibility is narrower, and calls neither `__get()` nor `__set()`.
+     */
+    public function isNativePropertyAccessible(ClassReflection $classReflection, string $propertyName, Scope $scope): bool
+    {
+        if (!$classReflection->hasNativeProperty($propertyName)) {
+            return false;
+        }
+
+        // Rector analyses a trait as a class of its own, while its code runs in the scope of the class that uses it
+        if ($scope->isInClass() && $scope->getClassReflection()->isTrait()) {
+            return true;
+        }
+
+        // The set visibility can only be narrower than the read one, so a property the scope can't read, it can't write
+        return $scope->canReadProperty($classReflection->getNativeProperty($propertyName));
     }
 
     /**
