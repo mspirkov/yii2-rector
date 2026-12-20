@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use MSpirkov\Yii2\Rector\Tools\Rector\MarkInternalClassesRector;
+use MSpirkov\Yii2\Rector\Yii2SetList;
 use Rector\CodeQuality\Rector\BooleanAnd\SimplifyEmptyArrayCheckRector;
 use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodeQuality\Rector\FuncCall\SortCallLikeNamedArgsRector;
@@ -20,6 +22,7 @@ return RectorConfig::configure()
     ->withPaths([
         __DIR__ . '/src',
         __DIR__ . '/tests',
+        __DIR__ . '/tools',
     ])
     ->withImportNames()
     ->withPhpLevel(20)
@@ -29,6 +32,10 @@ return RectorConfig::configure()
         SetList::PRIVATIZATION,
         SetList::TYPE_DECLARATION,
     ])
+    ->withConfiguredRule(MarkInternalClassesRector::class, [
+        MarkInternalClassesRector::PUBLIC_NAMESPACES => ['MSpirkov\Yii2\Rector\Rules'],
+        MarkInternalClassesRector::PUBLIC_CLASSES => [Yii2SetList::class],
+    ])
     ->withPHPStanConfigs([
         __DIR__ . '/phpstan.dist.neon',
     ])
@@ -36,6 +43,11 @@ return RectorConfig::configure()
         __DIR__ . '/tests/*/*/Config/*',
         __DIR__ . '/tests/*/*/Fixture/*',
         __DIR__ . '/tests/*/*/Source/*',
+        // Only the shipped classes, in `src/`, get `@internal`
+        MarkInternalClassesRector::class => [
+            __DIR__ . '/tests',
+            __DIR__ . '/tools',
+        ],
         // PHP 7.4
         ClosureToArrowFunctionRector::class,
         // Code Quality

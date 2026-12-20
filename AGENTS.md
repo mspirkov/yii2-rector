@@ -31,9 +31,12 @@ tests/
     Config/configured_rule.php  Minimal RectorConfig that registers only the rule under test
     Fixture/*.php.inc           Before/after code samples (see "Writing tests" below)
     Source/*.php                Shared fixture-scaffolding classes, when a rule needs them
-rector.php                     This repo's OWN self-check config (generic core rule sets,
-                                not this package's own rules — see "Self-linting" below)
-phpstan.dist.neon              level: max + several strict rule packs, analyses src/ + tests/
+tools/
+  rector/src/                  Rector rules for this repo itself, not shipped: MarkInternalClassesRector
+                                (the @internal tags, see "Code comments")
+rector.php                     This repo's OWN self-check config (generic core rule sets plus the
+                                tools/rector/ rules, not this package's own rules — see "Self-linting" below)
+phpstan.dist.neon              level: max + several strict rule packs, analyses src/ + tests/ + tools/
 .php-cs-fixer.dist.php         Code style
 README.md                      Has a machine-generated "Rules" section — never hand-edit it
 ```
@@ -268,8 +271,10 @@ it.
 - Every class outside `src/Rules/` gets a short PHPDoc description of what it checks, resolves or
   represents, unless its name says everything (`StringHelper`). A rule class is described by its
   `getRuleDefinition()` instead.
-- Every class outside `src/Rules/` except `Yii2SetList` also gets an `@internal` tag: only the rules and
-  `Yii2SetList` are public API (see `BC_PROMISE.md`). `tests/InternalClassesTest.php` enforces it both ways.
+- Every class in `src/` outside `src/Rules/` except `Yii2SetList` also gets an `@internal` tag: only the rules
+  and `Yii2SetList` are public API (see `BC_PROMISE.md`). `MarkInternalClassesRector` from `tools/rector/`
+  enforces it both ways: `composer rector:fix` adds the missing tags and removes the ones on the public API,
+  then `composer lint:fix` puts the blank line before an added tag.
 - A method gets one when its name and signature leave the contract open, e.g. what `null` or an
   empty string means. Constructors and Rector's interface methods (`getRuleDefinition()`,
   `getNodeTypes()`, `refactor()`, `configure()`) don't.
@@ -361,8 +366,11 @@ it.
 
 This is **not** where this package's own rules get dogfooded — `rector.php` runs generic
 `rector/rector` core sets (`CODE_QUALITY`, `DEAD_CODE`, `PRIVATIZATION`, `TYPE_DECLARATION`, plus
-`withPhp74Sets()`) over this repo's own `src/` and `tests/` to keep the maintainer codebase
-itself clean. `Fixture/*.php.inc` files are immune since they aren't `*.php`; `Source/*.php`
+the first rules of the PHP version upgrade set via `withPhpLevel(20)`) over this repo's own `src/`, `tests/`
+and `tools/` to keep the maintainer codebase itself clean. It also runs the rules from `tools/rector/src/`:
+`MarkInternalClassesRector` is configured there with the public API (the `Rules` namespace and `Yii2SetList`)
+and skipped for `tests/` and `tools/`, which aren't shipped. `Fixture/*.php.inc` files are immune since they
+aren't `*.php`; `Source/*.php`
 files (see "Writing tests" above) *are* real PHP, but `rector.php`'s own `withSkip([...])` array
 explicitly skips `tests/*/*/Source/*` (verified: without that entry, generic sets like
 `CODE_QUALITY`/`Instanceof_\FlipNegatedTernaryInstanceofRector` do flag them) — `Source/` classes

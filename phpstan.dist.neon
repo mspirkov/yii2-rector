@@ -13,6 +13,7 @@ parameters:
     paths:
         - src
         - tests
+        - tools
 
     excludePaths:
         analyse:
@@ -42,10 +43,14 @@ parameters:
             # The Rector problem that couldn’t be fixed: https://github.com/rectorphp/rector-src/pull/8330
             message: '~^Method getNodeTypes always return list, but is marked as array<class-string<PhpParser\\Node>>$~'
             identifier: shipmonk.returnListNotUsed
-            path: src/Rules/*.php
+            paths:
+                - src/Rules/*.php
+                - tools/rector/src/*.php
 
         -
             # The Rector problem that couldn’t be fixed: https://github.com/rectorphp/rector-src/pull/8330
-            message: '~^Parameter #1 \$node \(PhpParser\\Node\\(?:Expr|Stmt)\\\w+\) of method MSpirkov\\Yii2\\Rector\\Rules\\\w+::refactor\(\) should be contravariant with parameter \$node \(PhpParser\\Node\) of method Rector\\Contract\\Rector\\RectorInterface::refactor\(\)$~'
+            message: '~^Parameter #1 \$node \(PhpParser\\Node\\(?:Expr|Stmt)\\\w+\) of method MSpirkov\\Yii2\\Rector\\(?:Rules|Tools\\Rector)\\\w+::refactor\(\) should be contravariant with parameter \$node \(PhpParser\\Node\) of method Rector\\Contract\\Rector\\RectorInterface::refactor\(\)$~'
             identifier: method.childParameterType
-            path: src/Rules/*.php
+            paths:
+                - src/Rules/*.php
+                - tools/rector/src/*.php
