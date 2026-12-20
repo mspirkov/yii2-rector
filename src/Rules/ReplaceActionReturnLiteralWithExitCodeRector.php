@@ -93,7 +93,7 @@ final class ReplaceActionReturnLiteralWithExitCodeRector extends AbstractRector 
 
         $methodName = $this->getName($node);
 
-        if (\preg_match(self::ACTION_METHOD_NAME_PATTERN, $methodName) !== 1) {
+        if (preg_match(self::ACTION_METHOD_NAME_PATTERN, $methodName) !== 1) {
             return null;
         }
 

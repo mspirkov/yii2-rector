@@ -117,7 +117,7 @@ A plain path/pattern (no rule class key) skips those files from every rule, Yii2
 
 `AddPropertyTagsRector` and `RemoveRedundantPropertyTagsRector` accept a `skippedClasses` option — see the
 [rule reference](#rule-reference) below for the exact shape of each — and `AddPropertyTagsRector` additionally
-accepts `insertBeforeTags`. Configure them via `->withConfiguredRule()`, using the rule's own constants as keys:
+accepts `insertBeforeTags`. Configure them via `->withConfiguredRule()`, with the option names as array keys:
 
 ```php
 use MSpirkov\Yii2\Rector\Rules\AddPropertyTagsRector;
@@ -144,6 +144,12 @@ return RectorConfig::configure()
 is skipped on `App\Models\Product` (a class-name key mapped to a list of property names) — every other property
 on it is still processed normally.
 
+## Backward compatibility
+
+The package follows [Semantic Versioning](https://semver.org). What its public API is, and what patch, minor and
+major releases may change, is described in [BC_PROMISE.md](BC_PROMISE.md). The code a rule changes isn't part of
+that API: after an update, Rector may change code it left alone before, so review the diff as after any Rector run.
+
 ## Rules at a glance
 
 <!-- rules-table:start -->
@@ -163,10 +169,10 @@ on it is still processed normally.
 | [ReplaceFindWhereAllWithFindAllRector](#replacefindwhereallwithfindallrector) | Replace `find()->where([...])->all()` on an ActiveRecord class with the equivalent `findAll([...])`. |
 | [ReplaceFindWhereOneWithFindOneRector](#replacefindwhereonewithfindonerector) | Replace `find()->where([...])->one()` on an ActiveRecord class with the equivalent `findOne([...])`. |
 | [ReplaceGetHasChangedWithIsChangedRector](#replacegethaschangedwithischangedrector) | Replace the deprecated `yii\caching\Dependency::getHasChanged()` call with `isChanged()` |
-| [ReplaceGetterWithPropertyRector](#replacegetterwithpropertyrector) | Replace a `yii\base\BaseObject` getter call with the equivalent magic-property access, when the property is documented via a class-level `@property` or `@property-read` tag whose type matches the getter's return type, and there is no public native property of the same name (which would bypass the getter entirely) |
-| [ReplaceSetterWithPropertyRector](#replacesetterwithpropertyrector) | Replace a `yii\base\BaseObject` setter call with the equivalent magic-property assignment, when the property is documented via a class-level `@property` or `@property-write` tag whose type matches the setter's parameter type, and there is no public native property of the same name (which would bypass the setter entirely) |
+| [ReplaceGetterWithPropertyRector](#replacegetterwithpropertyrector) | Replace a `yii\base\BaseObject` getter call with the equivalent magic-property access, when the property is documented via a class-level `@property` or `@property-read` tag whose type matches the getter's return type. |
+| [ReplaceSetterWithPropertyRector](#replacesetterwithpropertyrector) | Replace a `yii\base\BaseObject` setter call with the equivalent magic-property assignment, when the property is documented via a class-level `@property` or `@property-write` tag whose type matches the setter's parameter type. |
 | [ReplaceTraceWithDebugRector](#replacetracewithdebugrector) | Replace the deprecated `Yii::trace()` call with `Yii::debug()` |
-| [ReplaceWhereEqualityConditionWithArrayRector](#replacewhereequalityconditionwitharrayrector) | Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition (interpolated or concatenated) with the safer array condition format |
+| [ReplaceWhereEqualityConditionWithArrayRector](#replacewhereequalityconditionwitharrayrector) | Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition of a `yii\db\Query` that inserts an integer value (by interpolation or concatenation) with the equivalent array condition format |
 
 <!-- rules-table:end -->
 
@@ -241,7 +247,7 @@ Add (or correct) `@property`/`@property-read`/`@property-write` tags on a `yii\b
 
 ### MergeModelRulesRector
 
-Merge `yii\base\Model::rules()` entries that configure the same validator with the same options but a different attribute into one entry, combining their attributes into a single array (an attribute already present in another merged entry is not duplicated). Two entries only merge when everything after the attribute(s) — the validator and any options — is identical; a `rules()` body that isn't a single `return [...]` of literal rule arrays is left untouched
+Merge `yii\base\Model::rules()` entries that configure the same validator with the same options but a different attribute into one entry, combining their attributes into a single array (an attribute already present in another merged entry is not duplicated). Two entries only merge when everything after the attribute(s) — the validator and any options — is identical and no rule between them validates an attribute of the later entry, so every attribute is still validated in the same order; a `rules()` body that isn't a single `return [...]` of literal rule arrays is left untouched
 
 ```diff
  class LoginForm extends Model
@@ -422,7 +428,7 @@ Replace the deprecated `yii\caching\Dependency::getHasChanged()` call with `isCh
 
 ### ReplaceGetterWithPropertyRector
 
-Replace a `yii\base\BaseObject` getter call with the equivalent magic-property access, when the property is documented via a class-level `@property` or `@property-read` tag whose type matches the getter's return type, and there is no public native property of the same name (which would bypass the getter entirely)
+Replace a `yii\base\BaseObject` getter call with the equivalent magic-property access, when the property is documented via a class-level `@property` or `@property-read` tag whose type matches the getter's return type. A class whose `__get()`/`__set()` is overridden by something other than `yii\base\BaseObject` or `yii\base\Component`, such as an ActiveRecord model, is skipped entirely, since its magic property may not call the getter
 
 ```diff
  /**
@@ -444,7 +450,7 @@ Replace a `yii\base\BaseObject` getter call with the equivalent magic-property a
 
 ### ReplaceSetterWithPropertyRector
 
-Replace a `yii\base\BaseObject` setter call with the equivalent magic-property assignment, when the property is documented via a class-level `@property` or `@property-write` tag whose type matches the setter's parameter type, and there is no public native property of the same name (which would bypass the setter entirely)
+Replace a `yii\base\BaseObject` setter call with the equivalent magic-property assignment, when the property is documented via a class-level `@property` or `@property-write` tag whose type matches the setter's parameter type. A class whose `__get()`/`__set()` is overridden by something other than `yii\base\BaseObject` or `yii\base\Component`, such as an ActiveRecord model, is skipped entirely, since its magic property may not call the setter
 
 ```diff
  /**
@@ -477,13 +483,16 @@ Replace the deprecated `Yii::trace()` call with `Yii::debug()`
 
 ### ReplaceWhereEqualityConditionWithArrayRector
 
-Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition (interpolated or concatenated) with the safer array condition format
+Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition of a `yii\db\Query` that inserts an integer value (by interpolation or concatenation) with the equivalent array condition format
 
 ```diff
--$query->where("column = $value");
--$query->andWhere('column = ' . $value);
-+$query->where(['column' => $value]);
-+$query->andWhere(['column' => $value]);
+ public function filterOrders(Query $query, int $customerId, int $status): void
+ {
+-    $query->where("customer_id = $customerId");
+-    $query->andWhere('status = ' . $status);
++    $query->where(['customer_id' => $customerId]);
++    $query->andWhere(['status' => $status]);
+ }
 ```
 
 <!-- rules-list:end -->

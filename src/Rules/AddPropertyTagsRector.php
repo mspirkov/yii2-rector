@@ -611,20 +611,20 @@ final class AddPropertyTagsRector extends AbstractRector implements Configurable
 
     private function resolveGetterPropertyName(string $methodName): ?string
     {
-        if (\preg_match(self::GETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
+        if (preg_match(self::GETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
             return null;
         }
 
-        return \lcfirst($matches['property']);
+        return lcfirst($matches['property']);
     }
 
     private function resolveSetterPropertyName(string $methodName): ?string
     {
-        if (\preg_match(self::SETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
+        if (preg_match(self::SETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
             return null;
         }
 
-        return \lcfirst($matches['property']);
+        return lcfirst($matches['property']);
     }
 
     /**

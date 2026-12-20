@@ -4,7 +4,7 @@ namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceWhereEqualityConditionWithArra
 
 use yii\db\Query;
 
-function run(Query $query, $value)
+function run(Query $query, int $value)
 {
     return $query->orWhere('column = ' . $value);
 }
@@ -16,7 +16,7 @@ namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceWhereEqualityConditionWithArra
 
 use yii\db\Query;
 
-function run(Query $query, $value)
+function run(Query $query, int $value)
 {
     return $query->orWhere(['column' => $value]);
 }

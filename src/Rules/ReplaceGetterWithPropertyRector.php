@@ -4,34 +4,52 @@ declare(strict_types=1);
 
 namespace MSpirkov\Yii2\Rector\Rules;
 
+use MSpirkov\Yii2\Rector\Analyzers\BaseObjectAnalyzer;
 use MSpirkov\Yii2\Rector\Resolvers\PropertyTagResolver;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ParametersAcceptorSelector;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
 use Rector\StaticTypeMapper\Resolver\ClassNameFromObjectTypeResolver;
 use Symplify\RuleDocGenerator\Contract\DocumentedRuleInterface;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 use yii\base\BaseObject;
+use yii\base\Component;
 
 final class ReplaceGetterWithPropertyRector extends AbstractRector implements DocumentedRuleInterface
 {
     private const GETTER_METHOD_NAME_PATTERN = '/^get(?<property>[A-Z]\w*)$/';
 
+    /**
+     * The classes whose `__get()` and `__set()` a class can inherit for its magic properties to reach its getters and
+     * setters. Others, like `BaseActiveRecord` and `DynamicModel`, return an attribute before looking for a getter.
+     *
+     * @var list<class-string>
+     */
+    private const KNOWN_MAGIC_ACCESSOR_DECLARING_CLASSES = [BaseObject::class, Component::class];
+
     private ReflectionProvider $reflectionProvider;
 
     private PropertyTagResolver $propertyTagResolver;
 
-    public function __construct(ReflectionProvider $reflectionProvider, PropertyTagResolver $propertyTagResolver)
-    {
+    private BaseObjectAnalyzer $baseObjectAnalyzer;
+
+    public function __construct(
+        ReflectionProvider $reflectionProvider,
+        PropertyTagResolver $propertyTagResolver,
+        BaseObjectAnalyzer $baseObjectAnalyzer
+    ) {
         $this->reflectionProvider = $reflectionProvider;
         $this->propertyTagResolver = $propertyTagResolver;
+        $this->baseObjectAnalyzer = $baseObjectAnalyzer;
     }
 
     public function getRuleDefinition(): RuleDefinition
@@ -39,8 +57,9 @@ final class ReplaceGetterWithPropertyRector extends AbstractRector implements Do
         return new RuleDefinition(
             'Replace a `yii\base\BaseObject` getter call with the equivalent magic-property access, '
                 . 'when the property is documented via a class-level `@property` or `@property-read` tag '
-                . 'whose type matches the getter\'s return type, and there is no public native property of '
-                . 'the same name (which would bypass the getter entirely)',
+                . 'whose type matches the getter\'s return type. A class whose `__get()`/`__set()` is overridden '
+                . 'by something other than `yii\base\BaseObject` or `yii\base\Component`, such as an ActiveRecord '
+                . 'model, is skipped entirely, since its magic property may not call the getter',
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
@@ -118,7 +137,11 @@ final class ReplaceGetterWithPropertyRector extends AbstractRector implements Do
 
         $classReflection = $this->reflectionProvider->getClass($className);
 
-        if (!$this->hasMatchingProperty($classReflection, $propertyName, $methodName)) {
+        if ($this->baseObjectAnalyzer->hasCustomMagicAccessors($classReflection, self::KNOWN_MAGIC_ACCESSOR_DECLARING_CLASSES)) {
+            return null;
+        }
+
+        if (!$this->hasMatchingProperty($classReflection, ScopeFetcher::fetch($node), $propertyName, $methodName)) {
             return null;
         }
 
@@ -127,15 +150,16 @@ final class ReplaceGetterWithPropertyRector extends AbstractRector implements Do
 
     private function resolvePropertyName(string $methodName): ?string
     {
-        if (\preg_match(self::GETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
+        if (preg_match(self::GETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
             return null;
         }
 
-        return \lcfirst($matches['property']);
+        return lcfirst($matches['property']);
     }
 
     private function hasMatchingProperty(
         ClassReflection $classReflection,
+        Scope $scope,
         string $propertyName,
         string $methodName
     ): bool {
@@ -144,10 +168,16 @@ final class ReplaceGetterWithPropertyRector extends AbstractRector implements Do
             return false;
         }
 
-        // PHP accesses a public property directly, without calling the getter
-        if ($classReflection->hasNativeProperty($propertyName) && $classReflection->getNativeProperty(
-            $propertyName
-        )->isPublic()) {
+        $methodReflection = $classReflection->getNativeMethod($methodName);
+
+        // `BaseObject::__get()` calls the getter from its own scope, which can't reach a private method of a subclass.
+        // A static method isn't counted as a getter either, as in `BaseObjectAnalyzer::findPropertyUsableMethod()`.
+        if ($methodReflection->isPrivate() || $methodReflection->isStatic()) {
+            return false;
+        }
+
+        // PHP reads a property the call site can access directly, without calling the getter
+        if ($this->baseObjectAnalyzer->isNativePropertyAccessible($classReflection, $propertyName, $scope)) {
             return false;
         }
 
@@ -158,9 +188,7 @@ final class ReplaceGetterWithPropertyRector extends AbstractRector implements Do
         }
 
         $propertyType = $propertyTag->getReadableType();
-        $returnType = ParametersAcceptorSelector::combineAcceptors(
-            $classReflection->getNativeMethod($methodName)->getVariants()
-        )->getReturnType();
+        $returnType = ParametersAcceptorSelector::combineAcceptors($methodReflection->getVariants())->getReturnType();
 
         // Two `mixed` types are equal without showing that the tag describes the getter
         if ($propertyType instanceof MixedType || $returnType instanceof MixedType) {
