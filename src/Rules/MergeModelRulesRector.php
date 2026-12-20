@@ -111,7 +111,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
     {
         $stmts = $classMethod->stmts;
 
-        if ($stmts === null || \count($stmts) !== 1) {
+        if ($stmts === null || count($stmts) !== 1) {
             return null;
         }
 
@@ -176,7 +176,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
 
         $tupleArray = $topItem->value;
 
-        if (\count($tupleArray->items) < 2) {
+        if (count($tupleArray->items) < 2) {
             return null;
         }
 
@@ -266,7 +266,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
             }
 
             // Yii strips the `!` that marks an attribute as unsafe before validating it
-            $names[] = \ltrim($attrExpr->value, '!');
+            $names[] = ltrim($attrExpr->value, '!');
         }
 
         return $names;
@@ -320,7 +320,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
         $groups = [];
 
         foreach ($mergedIndicesByTargetIndex as $targetIndex => $mergedIndices) {
-            $groups[] = \array_merge([$targetIndex], $mergedIndices);
+            $groups[] = array_merge([$targetIndex], $mergedIndices);
         }
 
         return $groups;
@@ -346,7 +346,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
             // an error, so an attribute must not move before a rule that validated it earlier, e.g. a `default` that
             // fills the value a `required` checks.
             if ($this->canShareAttribute($attributeNamesByIndex[$earlierIndex], $attributeNames)) {
-                $earliestIndex = \max($earliestIndex, $finalIndex);
+                $earliestIndex = max($earliestIndex, $finalIndex);
             }
         }
 
@@ -382,7 +382,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
             return true;
         }
 
-        return \array_intersect($firstNames, $secondNames) !== [];
+        return array_intersect($firstNames, $secondNames) !== [];
     }
 
     /**
@@ -414,13 +414,13 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
             }
 
             // Duplicate rules of a single attribute merge into a rule of that attribute alone
-            $newAttributeExpr = \count($mergedAttrExprs) === 1
+            $newAttributeExpr = count($mergedAttrExprs) === 1
                 ? $mergedAttrExprs[0]
                 : new Array_($this->createArrayItems($mergedAttrExprs));
 
             $tuplesByIndex[$firstIndex]['tupleArray']->items[0] = new ArrayItem($newAttributeExpr);
 
-            foreach (\array_slice($indices, 1) as $index) {
+            foreach (array_slice($indices, 1) as $index) {
                 $indicesToRemove[$index] = true;
             }
         }

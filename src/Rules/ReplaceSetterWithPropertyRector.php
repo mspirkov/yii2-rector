@@ -105,7 +105,7 @@ final class ReplaceSetterWithPropertyRector extends AbstractRector implements Do
             return null;
         }
 
-        if (\count($methodCall->getArgs()) !== 1) {
+        if (count($methodCall->getArgs()) !== 1) {
             return null;
         }
 
@@ -150,11 +150,11 @@ final class ReplaceSetterWithPropertyRector extends AbstractRector implements Do
 
     private function resolvePropertyName(string $methodName): ?string
     {
-        if (\preg_match(self::SETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
+        if (preg_match(self::SETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
             return null;
         }
 
-        return \lcfirst($matches['property']);
+        return lcfirst($matches['property']);
     }
 
     private function hasMatchingProperty(
