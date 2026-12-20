@@ -10,6 +10,8 @@ use ReflectionParameter;
 /**
  * Checks whether a method can be called without arguments or with only the first one, by its parameters in the AST or
  * in the native reflection.
+ *
+ * @internal
  */
 final class ParamAnalyzer
 {

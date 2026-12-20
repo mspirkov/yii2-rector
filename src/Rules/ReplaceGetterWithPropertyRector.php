@@ -150,11 +150,11 @@ final class ReplaceGetterWithPropertyRector extends AbstractRector implements Do
 
     private function resolvePropertyName(string $methodName): ?string
     {
-        if (\preg_match(self::GETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
+        if (preg_match(self::GETTER_METHOD_NAME_PATTERN, $methodName, $matches) !== 1) {
             return null;
         }
 
-        return \lcfirst($matches['property']);
+        return lcfirst($matches['property']);
     }
 
     private function hasMatchingProperty(

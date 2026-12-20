@@ -14,6 +14,6 @@ class NoMatchingSetterPropertyExample extends BaseObject
 
     public function setFullName(string $value): void
     {
-        [$this->first, $this->last] = \explode(' ', $value, 2);
+        [$this->first, $this->last] = explode(' ', $value, 2);
     }
 }

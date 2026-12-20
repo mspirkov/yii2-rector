@@ -9,6 +9,8 @@ use InvalidArgumentException;
 /**
  * The `insertBeforeTags` option of `AddPropertyTagsRector`: the tags before which new `@property` tags go in a PHPDoc
  * that has none yet.
+ *
+ * @internal
  */
 final class PropertyTagInsertBeforeConfiguration
 {

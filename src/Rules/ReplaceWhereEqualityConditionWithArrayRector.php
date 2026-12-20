@@ -13,10 +13,12 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
+use PHPStan\Type\ObjectType;
 use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\Contract\DocumentedRuleInterface;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
+use yii\db\Query;
 
 final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector implements DocumentedRuleInterface
 {
@@ -31,18 +33,24 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition '
-            . '(interpolated or concatenated) with the safer array condition format',
+            'Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition of a `yii\db\Query` '
+            . 'that inserts an integer value (by interpolation or concatenation) with the equivalent array condition format',
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
-                        $query->where("column = $value");
-                        $query->andWhere('column = ' . $value);
+                        public function filterOrders(Query $query, int $customerId, int $status): void
+                        {
+                            $query->where("customer_id = $customerId");
+                            $query->andWhere('status = ' . $status);
+                        }
                         CODE_SAMPLE
                     ,
                     <<<'CODE_SAMPLE'
-                        $query->where(['column' => $value]);
-                        $query->andWhere(['column' => $value]);
+                        public function filterOrders(Query $query, int $customerId, int $status): void
+                        {
+                            $query->where(['customer_id' => $customerId]);
+                            $query->andWhere(['status' => $status]);
+                        }
                         CODE_SAMPLE
                 ),
             ]
@@ -63,7 +71,12 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
             return null;
         }
 
-        if (\count($node->getArgs()) !== 1) {
+        if (count($node->getArgs()) !== 1) {
+            return null;
+        }
+
+        // Only a `yii\db\Query` takes both a string and an array condition, another class's `where()` may take just one
+        if (!$this->isObjectType($node->var, new ObjectType(Query::class))) {
             return null;
         }
 
@@ -76,6 +89,13 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
         }
 
         [$column, $value] = $columnValuePair;
+
+        // The value is pasted into the SQL text, but the array condition binds it as a parameter. Only an integer means
+        // the same both ways: a string may be SQL itself (a `quoteValue()` result, `TRUE`, another column), `false` and
+        // `null` print as nothing, and a float binds as a string.
+        if (!$this->getType($value)->isInteger()->yes()) {
+            return null;
+        }
 
         $node->args = [
             $this->nodeFactory->createArg(
@@ -111,7 +131,7 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
     private function resolveFromInterpolatedString(InterpolatedString $interpolatedString): ?array
     {
         // Text after the value, e.g. `AND` with another condition, has no place in the array condition
-        if (\count($interpolatedString->parts) !== 2) {
+        if (count($interpolatedString->parts) !== 2) {
             return null;
         }
 
@@ -151,7 +171,7 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
 
     private function matchColumnName(string $stringPart): ?string
     {
-        if (\preg_match(self::COLUMN_PATTERN, $stringPart, $matches) !== 1) {
+        if (preg_match(self::COLUMN_PATTERN, $stringPart, $matches) !== 1) {
             return null;
         }
 
