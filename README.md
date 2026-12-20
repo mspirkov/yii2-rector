@@ -117,7 +117,7 @@ A plain path/pattern (no rule class key) skips those files from every rule, Yii2
 
 `AddPropertyTagsRector` and `RemoveRedundantPropertyTagsRector` accept a `skippedClasses` option — see the
 [rule reference](#rule-reference) below for the exact shape of each — and `AddPropertyTagsRector` additionally
-accepts `insertBeforeTags`. Configure them via `->withConfiguredRule()`, using the rule's own constants as keys:
+accepts `insertBeforeTags`. Configure them via `->withConfiguredRule()`, with the option names as array keys:
 
 ```php
 use MSpirkov\Yii2\Rector\Rules\AddPropertyTagsRector;
@@ -143,6 +143,12 @@ return RectorConfig::configure()
 `App\Models\LegacyModel` above is skipped entirely (a plain array value), while only the `internalNotes` property
 is skipped on `App\Models\Product` (a class-name key mapped to a list of property names) — every other property
 on it is still processed normally.
+
+## Backward compatibility
+
+The package follows [Semantic Versioning](https://semver.org). What its public API is, and what patch, minor and
+major releases may change, is described in [BC_PROMISE.md](BC_PROMISE.md). The code a rule changes isn't part of
+that API: after an update, Rector may change code it left alone before, so review the diff as after any Rector run.
 
 ## Rules at a glance
 
