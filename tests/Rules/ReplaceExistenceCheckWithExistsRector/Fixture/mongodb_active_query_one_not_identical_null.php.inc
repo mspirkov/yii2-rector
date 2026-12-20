@@ -2,11 +2,11 @@
 
 namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceExistenceCheckWithExistsRector\Fixture;
 
-use yii\mongodb\Query;
+use yii\mongodb\ActiveQuery;
 
 class SomeService
 {
-    public function hasRows(Query $query): bool
+    public function hasRows(ActiveQuery $query): bool
     {
         return $query->one() !== null;
     }
@@ -17,11 +17,11 @@ class SomeService
 
 namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceExistenceCheckWithExistsRector\Fixture;
 
-use yii\mongodb\Query;
+use yii\mongodb\ActiveQuery;
 
 class SomeService
 {
-    public function hasRows(Query $query): bool
+    public function hasRows(ActiveQuery $query): bool
     {
         return $query->exists();
     }

@@ -2,11 +2,11 @@
 
 namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceExistenceCheckWithExistsRector\Fixture;
 
-use yii\db\Query;
+use yii\db\ActiveQuery;
 
 class SomeService
 {
-    public function hasNoRows(Query $query): bool
+    public function hasNoRows(ActiveQuery $query): bool
     {
         return $query->one() === null;
     }
@@ -17,11 +17,11 @@ class SomeService
 
 namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceExistenceCheckWithExistsRector\Fixture;
 
-use yii\db\Query;
+use yii\db\ActiveQuery;
 
 class SomeService
 {
-    public function hasNoRows(Query $query): bool
+    public function hasNoRows(ActiveQuery $query): bool
     {
         return !$query->exists();
     }
