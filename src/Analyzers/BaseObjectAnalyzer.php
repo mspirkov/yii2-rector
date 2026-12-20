@@ -10,6 +10,8 @@ use ReflectionMethod;
 /**
  * Checks how `BaseObject::__get()` and `BaseObject::__set()` reach the properties of a class through its getters and
  * setters.
+ *
+ * @internal
  */
 final class BaseObjectAnalyzer
 {
