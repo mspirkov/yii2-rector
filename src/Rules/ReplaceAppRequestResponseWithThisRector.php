@@ -152,7 +152,7 @@ final class ReplaceAppRequestResponseWithThisRector extends AbstractRector imple
             $methodNames[] = $methodName;
 
             foreach ($this->resolveClassMethods($class, $classReflection, $methodName) as $classMethod) {
-                array_push($pendingMethodNames, ...$this->findOwnCalledMethodNames($classMethod));
+                $pendingMethodNames = array_merge($pendingMethodNames, $this->findOwnCalledMethodNames($classMethod));
             }
         }
 
@@ -284,7 +284,9 @@ final class ReplaceAppRequestResponseWithThisRector extends AbstractRector imple
         }
 
         foreach ($this->betterNodeFinder->findInstanceOf($stmts, Unset_::class) as $unset) {
-            array_push($writtenExprs, ...$unset->vars);
+            foreach ($unset->vars as $unsetVar) {
+                $writtenExprs[] = $unsetVar;
+            }
         }
 
         // `[$a, $b] = ...` and `list($a, $b) = ...` assign each element on its own
