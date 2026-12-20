@@ -268,6 +268,8 @@ it.
 - Every class outside `src/Rules/` gets a short PHPDoc description of what it checks, resolves or
   represents, unless its name says everything (`StringHelper`). A rule class is described by its
   `getRuleDefinition()` instead.
+- Every class outside `src/Rules/` except `Yii2SetList` also gets an `@internal` tag: only the rules and
+  `Yii2SetList` are public API (see `BC_PROMISE.md`). `tests/InternalClassesTest.php` enforces it both ways.
 - A method gets one when its name and signature leave the contract open, e.g. what `null` or an
   empty string means. Constructors and Rector's interface methods (`getRuleDefinition()`,
   `getNodeTypes()`, `refactor()`, `configure()`) don't.

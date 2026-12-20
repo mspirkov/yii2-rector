@@ -9,6 +9,8 @@ use PHPStan\Reflection\ClassReflection;
 
 /**
  * Finds the `@property`, `@property-read` or `@property-write` tag of a property, also an inherited one.
+ *
+ * @internal
  */
 final class PropertyTagResolver
 {
