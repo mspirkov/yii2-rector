@@ -166,8 +166,6 @@ that API: after an update, Rector may change code it left alone before, so revie
 | [ReplaceClassnameWithClassRector](#replaceclassnamewithclassrector) | Replace the deprecated `yii\base\BaseObject::className()` call with the native `::class` constant. |
 | [ReplaceExistenceCheckWithExistsRector](#replaceexistencecheckwithexistsrector) | Replace an existence check on a `yii\db\QueryInterface` result with the cheaper `->exists()` call. |
 | [ReplaceExitCodeConstantRector](#replaceexitcodeconstantrector) | Replace a console controller's deprecated `Controller::EXIT_CODE_NORMAL`/`EXIT_CODE_ERROR` constant with the `ExitCode::OK`/`ExitCode::UNSPECIFIED_ERROR` equivalent |
-| [ReplaceFindWhereAllWithFindAllRector](#replacefindwhereallwithfindallrector) | Replace `find()->where([...])->all()` on an ActiveRecord class with the equivalent `findAll([...])`. |
-| [ReplaceFindWhereOneWithFindOneRector](#replacefindwhereonewithfindonerector) | Replace `find()->where([...])->one()` on an ActiveRecord class with the equivalent `findOne([...])`. |
 | [ReplaceGetHasChangedWithIsChangedRector](#replacegethaschangedwithischangedrector) | Replace the deprecated `yii\caching\Dependency::getHasChanged()` call with `isChanged()` |
 | [ReplaceGetterWithPropertyRector](#replacegetterwithpropertyrector) | Replace a `yii\base\BaseObject` getter call with the equivalent magic-property access, when the property is documented via a class-level `@property` or `@property-read` tag whose type matches the getter's return type. |
 | [ReplaceSetterWithPropertyRector](#replacesetterwithpropertyrector) | Replace a `yii\base\BaseObject` setter call with the equivalent magic-property assignment, when the property is documented via a class-level `@property` or `@property-write` tag whose type matches the setter's parameter type. |
@@ -397,24 +395,6 @@ Replace a console controller's deprecated `Controller::EXIT_CODE_NORMAL`/`EXIT_C
 +        return ExitCode::OK;
      }
  }
-```
-
-### ReplaceFindWhereAllWithFindAllRector
-
-Replace `find()->where([...])->all()` on an ActiveRecord class with the equivalent `findAll([...])`. Only fires when the `where()` condition is a literal array keyed entirely by string literals: `findAll()` treats any other condition shape (scalar, list, `Expression`) as a primary key lookup instead of forwarding it to `where()` unchanged, so those shapes are intentionally left untouched.
-
-```diff
--$customers = Customer::find()->where(['status' => 1])->all();
-+$customers = Customer::findAll(['status' => 1]);
-```
-
-### ReplaceFindWhereOneWithFindOneRector
-
-Replace `find()->where([...])->one()` on an ActiveRecord class with the equivalent `findOne([...])`. Only fires when the `where()` condition is a literal array keyed entirely by string literals: `findOne()` treats any other condition shape (scalar, list, `Expression`) as a primary key lookup instead of forwarding it to `where()` unchanged, so those shapes are intentionally left untouched.
-
-```diff
--$customer = Customer::find()->where(['status' => 1])->one();
-+$customer = Customer::findOne(['status' => 1]);
 ```
 
 ### ReplaceGetHasChangedWithIsChangedRector
