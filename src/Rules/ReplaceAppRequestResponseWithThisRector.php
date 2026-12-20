@@ -11,16 +11,18 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\List_;
+use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Unset_;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\ObjectType;
+use Rector\PhpParser\AstResolver;
 use Rector\PhpParser\Node\BetterNodeFinder;
 use Rector\PHPStan\ScopeFetcher;
 use Rector\Rector\AbstractRector;
@@ -36,13 +38,23 @@ final class ReplaceAppRequestResponseWithThisRector extends AbstractRector imple
     /** @var list<string> */
     private const PROPERTY_NAMES = ['request', 'response'];
 
-    private const INIT_METHOD = 'init';
+    /**
+     * The methods that run before `Controller::init()` resolves the `request`/`response` properties from component IDs
+     * into objects: the constructor, which runs `init()` at its end (see `BaseObject::__construct()`), and `init()`
+     * itself, whose override can run code before it calls `parent::init()`.
+     *
+     * @var list<string>
+     */
+    private const PRE_INIT_METHOD_NAMES = [MethodName::CONSTRUCT, 'init'];
 
     private BetterNodeFinder $betterNodeFinder;
 
-    public function __construct(BetterNodeFinder $betterNodeFinder)
+    private AstResolver $astResolver;
+
+    public function __construct(BetterNodeFinder $betterNodeFinder, AstResolver $astResolver)
     {
         $this->betterNodeFinder = $betterNodeFinder;
+        $this->astResolver = $astResolver;
     }
 
     public function getRuleDefinition(): RuleDefinition
@@ -83,29 +95,146 @@ final class ReplaceAppRequestResponseWithThisRector extends AbstractRector imple
 
     public function getNodeTypes(): array
     {
-        return [ClassMethod::class];
+        return [Class_::class];
     }
 
     /**
-     * @param ClassMethod $node
+     * @param Class_ $node
      */
     public function refactor(Node $node): ?Node
     {
-        $classReflection = ScopeFetcher::fetch($node)->getClassReflection();
+        $classMethods = $node->getMethods();
+        if ($classMethods === []) {
+            return null;
+        }
+
+        // The scope inside a method knows its class, an anonymous one included
+        $classReflection = ScopeFetcher::fetch($classMethods[0])->getClassReflection();
 
         if (!$classReflection instanceof ClassReflection || !$classReflection->is(Controller::class)) {
             return null;
         }
 
-        // The controller's `request`/`response` properties hold the component IDs until `Controller::init()` resolves
-        // them into the objects
-        if ($this->isName($node, MethodName::CONSTRUCT)) {
-            return null;
+        $preInitMethodNames = $this->resolvePreInitMethodNames($node, $classReflection);
+        $hasChanged = false;
+
+        foreach ($classMethods as $classMethod) {
+            if (in_array($classMethod->name->toLowerString(), $preInitMethodNames, true)) {
+                continue;
+            }
+
+            if ($this->replaceAppFetches($classMethod, $classReflection->getName())) {
+                $hasChanged = true;
+            }
         }
 
-        $stmts = $this->isName($node, self::INIT_METHOD)
-            ? $this->resolveStmtsAfterParentInit($node)
-            : $node->stmts ?? [];
+        return $hasChanged ? $node : null;
+    }
+
+    /**
+     * Returns the lowercased names of the methods that can run before `Controller::init()` resolves the
+     * `request`/`response` properties: the constructor, `init()` and every method of the controller they call, directly
+     * or through each other, in the class itself or in any of its ancestors.
+     *
+     * @return list<string>
+     */
+    private function resolvePreInitMethodNames(Class_ $class, ClassReflection $classReflection): array
+    {
+        $methodNames = [];
+        $pendingMethodNames = self::PRE_INIT_METHOD_NAMES;
+
+        while ($pendingMethodNames !== []) {
+            $methodName = array_shift($pendingMethodNames);
+            if (in_array($methodName, $methodNames, true)) {
+                continue;
+            }
+
+            $methodNames[] = $methodName;
+
+            foreach ($this->resolveClassMethods($class, $classReflection, $methodName) as $classMethod) {
+                array_push($pendingMethodNames, ...$this->findOwnCalledMethodNames($classMethod));
+            }
+        }
+
+        return $methodNames;
+    }
+
+    /**
+     * Returns every declaration of the method in the class and its ancestors: an ancestor's declaration runs when the
+     * class inherits it or calls it through `parent::`, and what it calls on `$this` reaches the class's own overrides.
+     *
+     * @return list<ClassMethod>
+     */
+    private function resolveClassMethods(Class_ $class, ClassReflection $classReflection, string $methodName): array
+    {
+        $classMethods = [];
+
+        $ownClassMethod = $class->getMethod($methodName);
+        if ($ownClassMethod instanceof ClassMethod) {
+            $classMethods[] = $ownClassMethod;
+        }
+
+        foreach ($classReflection->getParents() as $parentClassReflection) {
+            if (!$parentClassReflection->hasNativeMethod($methodName)) {
+                continue;
+            }
+
+            $methodReflection = $parentClassReflection->getNativeMethod($methodName);
+
+            // An inherited declaration is collected once, from the ancestor that declares it
+            if ($methodReflection->getDeclaringClass()->getName() !== $parentClassReflection->getName()) {
+                continue;
+            }
+
+            $classMethod = $this->astResolver->resolveClassMethodFromMethodReflection($methodReflection);
+            if ($classMethod instanceof ClassMethod) {
+                $classMethods[] = $classMethod;
+            }
+        }
+
+        return $classMethods;
+    }
+
+    /**
+     * Returns the lowercased names of the methods the method calls on the controller itself, through `$this->`,
+     * `self::`, `static::` or `parent::`.
+     *
+     * @return list<string>
+     */
+    private function findOwnCalledMethodNames(ClassMethod $classMethod): array
+    {
+        $methodNames = [];
+        $calls = $this->betterNodeFinder->findInstancesOf(
+            $classMethod->stmts ?? [],
+            [MethodCall::class, StaticCall::class]
+        );
+
+        foreach ($calls as $call) {
+            $isOwnCall = $call instanceof MethodCall
+                ? $this->isName($call->var, 'this')
+                : $this->isNames($call->class, ['self', 'static', 'parent']);
+
+            if (!$isOwnCall) {
+                continue;
+            }
+
+            // A call with a dynamic name has no name to collect
+            $methodName = $this->getName($call->name);
+            if ($methodName !== null) {
+                $methodNames[] = strtolower($methodName);
+            }
+        }
+
+        return $methodNames;
+    }
+
+    /**
+     * Replaces the `Yii::$app->request`/`response` fetches in the method with `$this->request`/`response`, and returns
+     * whether it replaced any.
+     */
+    private function replaceAppFetches(ClassMethod $classMethod, string $className): bool
+    {
+        $stmts = $classMethod->stmts ?? [];
         $writtenExprs = $this->findWrittenExprs($stmts);
         $hasChanged = false;
 
@@ -120,7 +249,7 @@ final class ReplaceAppRequestResponseWithThisRector extends AbstractRector imple
                 continue;
             }
 
-            if (!$this->isThisOfClass($propertyFetch, $classReflection->getName())) {
+            if (!$this->isThisOfClass($propertyFetch, $className)) {
                 continue;
             }
 
@@ -128,34 +257,7 @@ final class ReplaceAppRequestResponseWithThisRector extends AbstractRector imple
             $hasChanged = true;
         }
 
-        return $hasChanged ? $node : null;
-    }
-
-    /**
-     * Returns the statements of `init()` that follow its top-level `parent::init();` statement, or none if it has no
-     * such statement.
-     *
-     * @return list<Stmt>
-     */
-    private function resolveStmtsAfterParentInit(ClassMethod $classMethod): array
-    {
-        $stmts = array_values($classMethod->stmts ?? []);
-
-        foreach ($stmts as $index => $stmt) {
-            if ($this->isParentInitCall($stmt)) {
-                return array_slice($stmts, $index + 1);
-            }
-        }
-
-        return [];
-    }
-
-    private function isParentInitCall(Stmt $stmt): bool
-    {
-        return $stmt instanceof Expression
-            && $stmt->expr instanceof StaticCall
-            && $this->isName($stmt->expr->class, 'parent')
-            && $this->isName($stmt->expr->name, self::INIT_METHOD);
+        return $hasChanged;
     }
 
     /**

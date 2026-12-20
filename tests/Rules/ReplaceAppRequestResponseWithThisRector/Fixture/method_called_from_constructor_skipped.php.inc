@@ -7,12 +7,15 @@ use yii\web\Controller;
 
 class SiteController extends Controller
 {
-    public function init()
+    public function __construct($id, $module, $config = [])
     {
-        if ($this->layout === null) {
-            parent::init();
-        }
+        $this->disableCsrfValidationForAjax();
 
+        parent::__construct($id, $module, $config);
+    }
+
+    private function disableCsrfValidationForAjax(): void
+    {
         $this->enableCsrfValidation = !Yii::$app->request->isAjax;
     }
 }
