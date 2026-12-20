@@ -17,7 +17,7 @@ use Rector\Rector\AbstractRector;
 use Symplify\RuleDocGenerator\Contract\DocumentedRuleInterface;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
-use yii\db\QueryInterface;
+use yii\db\ActiveQueryInterface;
 
 final class ReplaceExistenceCheckWithExistsRector extends AbstractRector implements DocumentedRuleInterface
 {
@@ -41,7 +41,7 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Replace an existence check on a `yii\db\QueryInterface` result with the cheaper `->exists()` '
+            'Replace an existence check on a `yii\db\ActiveQueryInterface` result with the cheaper `->exists()` '
             . 'call. Recognises a strict `->one() !== null` / `->one() === null` check, in either operand '
             . 'order. A check that means "no rows" (`one() === null`) is rewritten to the negated `!exists()`',
             [
@@ -94,7 +94,8 @@ final class ReplaceExistenceCheckWithExistsRector extends AbstractRector impleme
 
         [$queryExpr, $exists] = $match;
 
-        if (!$this->isObjectType($queryExpr, new ObjectType(QueryInterface::class))) {
+        // `one()` of a query that isn't an active one returns `false`, not `null`, when there's no row
+        if (!$this->isObjectType($queryExpr, new ObjectType(ActiveQueryInterface::class))) {
             return null;
         }
 

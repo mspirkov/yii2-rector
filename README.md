@@ -164,7 +164,7 @@ that API: after an update, Rector may change code it left alone before, so revie
 | [ReplaceAppRequestResponseWithThisRector](#replaceapprequestresponsewiththisrector) | Replace `Yii::$app->request`/`Yii::$app->response` with `$this->request`/`$this->response` inside a `yii\base\Controller` subclass — the controller already exposes the same request/response objects through its own properties |
 | [ReplaceCacheMultiMethodAliasesRector](#replacecachemultimethodaliasesrector) | Replace a deprecated `yii\caching\Cache` multi-key method alias — `mget()`, `mset()`, or `madd()` — with its canonical `multiGet()`, `multiSet()`, or `multiAdd()` equivalent |
 | [ReplaceClassnameWithClassRector](#replaceclassnamewithclassrector) | Replace the deprecated `yii\base\BaseObject::className()` call with the native `::class` constant. |
-| [ReplaceExistenceCheckWithExistsRector](#replaceexistencecheckwithexistsrector) | Replace an existence check on a `yii\db\QueryInterface` result with the cheaper `->exists()` call. |
+| [ReplaceExistenceCheckWithExistsRector](#replaceexistencecheckwithexistsrector) | Replace an existence check on a `yii\db\ActiveQueryInterface` result with the cheaper `->exists()` call. |
 | [ReplaceExitCodeConstantRector](#replaceexitcodeconstantrector) | Replace a console controller's deprecated `Controller::EXIT_CODE_NORMAL`/`EXIT_CODE_ERROR` constant with the `ExitCode::OK`/`ExitCode::UNSPECIFIED_ERROR` equivalent |
 | [ReplaceGetHasChangedWithIsChangedRector](#replacegethaschangedwithischangedrector) | Replace the deprecated `yii\caching\Dependency::getHasChanged()` call with `isChanged()` |
 | [ReplaceGetterWithPropertyRector](#replacegetterwithpropertyrector) | Replace a `yii\base\BaseObject` getter call with the equivalent magic-property access, when the property is documented via a class-level `@property` or `@property-read` tag whose type matches the getter's return type. |
@@ -366,7 +366,7 @@ Replace the deprecated `yii\base\BaseObject::className()` call with the native `
 
 ### ReplaceExistenceCheckWithExistsRector
 
-Replace an existence check on a `yii\db\QueryInterface` result with the cheaper `->exists()` call. Recognises a strict `->one() !== null` / `->one() === null` check, in either operand order. A check that means "no rows" (`one() === null`) is rewritten to the negated `!exists()`
+Replace an existence check on a `yii\db\ActiveQueryInterface` result with the cheaper `->exists()` call. Recognises a strict `->one() !== null` / `->one() === null` check, in either operand order. A check that means "no rows" (`one() === null`) is rewritten to the negated `!exists()`
 
 ```diff
  public function isEmailTaken(string $email): bool
