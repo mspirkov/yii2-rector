@@ -368,7 +368,7 @@ Replace the deprecated `yii\base\BaseObject::className()` call with the native `
 
 ### ReplaceExistenceCheckWithExistsRector
 
-Replace an existence check on a `yii\db\QueryInterface` result with the cheaper `->exists()` call. Recognises a `->count()` comparison against the boundary literals `0`/`1` (in either operand order) and a strict `->one() !== null` / `->one() === null` check. A check that means "no rows" (e.g. `count() < 1`, `one() === null`) is rewritten to the negated `!exists()`, not `exists()`. Only the boundary comparisons that map unambiguously onto a presence/absence question are recognised — `count() > 1`, for instance, is left untouched
+Replace an existence check on a `yii\db\QueryInterface` result with the cheaper `->exists()` call. Recognises a strict `->one() !== null` / `->one() === null` check, in either operand order. A check that means "no rows" (`one() === null`) is rewritten to the negated `!exists()`
 
 ```diff
  public function isEmailTaken(string $email): bool
@@ -379,7 +379,7 @@ Replace an existence check on a `yii\db\QueryInterface` result with the cheaper 
 
  public function isEmailAvailable(string $email): bool
  {
--    return User::find()->where(['email' => $email])->count() < 1;
+-    return User::find()->where(['email' => $email])->one() === null;
 +    return !User::find()->where(['email' => $email])->exists();
  }
 ```

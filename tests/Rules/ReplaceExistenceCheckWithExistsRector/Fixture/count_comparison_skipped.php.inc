@@ -6,10 +6,8 @@ use yii\db\Query;
 
 class SomeService
 {
-    public function hasFirstPage(Query $query): bool
+    public function hasRows(Query $query): bool
     {
-        $query->limit(10);
-
         return $query->count() > 0;
     }
 }
