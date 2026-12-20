@@ -9,6 +9,7 @@ on:
       - ".gitattributes"
       - ".gitignore"
       - "AGENTS.md"
+      - "BC_PROMISE.md"
       - "LICENSE.md"
       - "README.md"
 
@@ -20,6 +21,7 @@ on:
       - ".gitattributes"
       - ".gitignore"
       - "AGENTS.md"
+      - "BC_PROMISE.md"
       - "LICENSE.md"
       - "README.md"
 
