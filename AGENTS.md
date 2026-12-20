@@ -366,10 +366,11 @@ it.
 
 This is **not** where this package's own rules get dogfooded — `rector.php` runs generic
 `rector/rector` core sets (`CODE_QUALITY`, `DEAD_CODE`, `PRIVATIZATION`, `TYPE_DECLARATION`, plus
-`withPhp74Sets()`) over this repo's own `src/`, `tests/` and `tools/` to keep the maintainer codebase
-itself clean. It also runs the rules from `tools/rector/src/`: `MarkInternalClassesRector` is configured
-there with the public API (the `Rules` namespace and `Yii2SetList`) and skipped for `tests/` and `tools/`,
-which aren't shipped. `Fixture/*.php.inc` files are immune since they aren't `*.php`; `Source/*.php`
+the first rules of the PHP version upgrade set via `withPhpLevel(20)`) over this repo's own `src/`, `tests/`
+and `tools/` to keep the maintainer codebase itself clean. It also runs the rules from `tools/rector/src/`:
+`MarkInternalClassesRector` is configured there with the public API (the `Rules` namespace and `Yii2SetList`)
+and skipped for `tests/` and `tools/`, which aren't shipped. `Fixture/*.php.inc` files are immune since they
+aren't `*.php`; `Source/*.php`
 files (see "Writing tests" above) *are* real PHP, but `rector.php`'s own `withSkip([...])` array
 explicitly skips `tests/*/*/Source/*` (verified: without that entry, generic sets like
 `CODE_QUALITY`/`Instanceof_\FlipNegatedTernaryInstanceofRector` do flag them) — `Source/` classes
