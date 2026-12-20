@@ -71,7 +71,7 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
             return null;
         }
 
-        if (\count($node->getArgs()) !== 1) {
+        if (count($node->getArgs()) !== 1) {
             return null;
         }
 
@@ -131,7 +131,7 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
     private function resolveFromInterpolatedString(InterpolatedString $interpolatedString): ?array
     {
         // Text after the value, e.g. `AND` with another condition, has no place in the array condition
-        if (\count($interpolatedString->parts) !== 2) {
+        if (count($interpolatedString->parts) !== 2) {
             return null;
         }
 
@@ -171,7 +171,7 @@ final class ReplaceWhereEqualityConditionWithArrayRector extends AbstractRector 
 
     private function matchColumnName(string $stringPart): ?string
     {
-        if (\preg_match(self::COLUMN_PATTERN, $stringPart, $matches) !== 1) {
+        if (preg_match(self::COLUMN_PATTERN, $stringPart, $matches) !== 1) {
             return null;
         }
 
