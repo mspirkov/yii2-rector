@@ -23,7 +23,10 @@ final class InternalClassesTest extends TestCase
 
     private const ROOT_NAMESPACE = 'MSpirkov\\Yii2\\Rector\\';
 
-    private const PUBLIC_API_NAMESPACE = 'MSpirkov\\Yii2\\Rector\\Rules\\';
+    /** @var list<string> */
+    private const PUBLIC_API_NAMESPACES = [
+        'MSpirkov\\Yii2\\Rector\\Rules\\',
+    ];
 
     /** @var list<class-string> */
     private const PUBLIC_API_CLASSES = [Yii2SetList::class];
@@ -87,7 +90,12 @@ final class InternalClassesTest extends TestCase
 
     private static function isPublicApi(string $className): bool
     {
-        return strncmp($className, self::PUBLIC_API_NAMESPACE, \strlen(self::PUBLIC_API_NAMESPACE)) === 0
-            || \in_array($className, self::PUBLIC_API_CLASSES, true);
+        foreach (self::PUBLIC_API_NAMESPACES as $namespace) {
+            if (strncmp($className, $namespace, \strlen($namespace)) === 0) {
+                return true;
+            }
+        }
+
+        return \in_array($className, self::PUBLIC_API_CLASSES, true);
     }
 }
