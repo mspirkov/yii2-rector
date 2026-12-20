@@ -91,11 +91,11 @@ final class InternalClassesTest extends TestCase
     private static function isPublicApi(string $className): bool
     {
         foreach (self::PUBLIC_API_NAMESPACES as $namespace) {
-            if (strncmp($className, $namespace, \strlen($namespace)) === 0) {
+            if (strncmp($className, $namespace, strlen($namespace)) === 0) {
                 return true;
             }
         }
 
-        return \in_array($className, self::PUBLIC_API_CLASSES, true);
+        return in_array($className, self::PUBLIC_API_CLASSES, true);
     }
 }

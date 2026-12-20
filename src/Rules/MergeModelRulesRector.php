@@ -109,7 +109,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
     {
         $stmts = $classMethod->stmts;
 
-        if ($stmts === null || \count($stmts) !== 1) {
+        if ($stmts === null || count($stmts) !== 1) {
             return null;
         }
 
@@ -170,7 +170,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
 
         $tupleArray = $topItem->value;
 
-        if (\count($tupleArray->items) < 2) {
+        if (count($tupleArray->items) < 2) {
             return null;
         }
 
@@ -243,7 +243,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
         $groups = [];
 
         foreach ($indicesByKey as $indices) {
-            if (\count($indices) >= 2) {
+            if (count($indices) >= 2) {
                 $groups[] = $indices;
             }
         }
@@ -280,13 +280,13 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
             }
 
             // Duplicate rules of a single attribute merge into a rule of that attribute alone
-            $newAttributeExpr = \count($mergedAttrExprs) === 1
+            $newAttributeExpr = count($mergedAttrExprs) === 1
                 ? $mergedAttrExprs[0]
                 : new Array_($this->createArrayItems($mergedAttrExprs));
 
             $tuplesByIndex[$firstIndex]['tupleArray']->items[0] = new ArrayItem($newAttributeExpr);
 
-            foreach (\array_slice($indices, 1) as $index) {
+            foreach (array_slice($indices, 1) as $index) {
                 $indicesToRemove[$index] = true;
             }
         }
