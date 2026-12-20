@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MSpirkov\Yii2\Rector\Rules;
 
+use MSpirkov\Yii2\Rector\Analyzers\FindByConditionAnalyzer;
 use PhpParser\Node;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\MethodCall;
@@ -18,6 +19,13 @@ use yii\db\ActiveRecordInterface;
 
 final class ReplaceFindWhereAllWithFindAllRector extends AbstractRector implements DocumentedRuleInterface
 {
+    private FindByConditionAnalyzer $findByConditionAnalyzer;
+
+    public function __construct(FindByConditionAnalyzer $findByConditionAnalyzer)
+    {
+        $this->findByConditionAnalyzer = $findByConditionAnalyzer;
+    }
+
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
@@ -96,6 +104,12 @@ final class ReplaceFindWhereAllWithFindAllRector extends AbstractRector implemen
         }
 
         if (!$this->isObjectType($findCall->class, new ObjectType(ActiveRecordInterface::class))) {
+            return null;
+        }
+
+        // `findAll()` adds the condition to the query of `find()` instead of replacing the query's condition, and in
+        // `yii\db\ActiveRecord` it rejects keys that aren't column names
+        if (!$this->findByConditionAnalyzer->isFindWhereReplaceable($findCall, $condition)) {
             return null;
         }
 

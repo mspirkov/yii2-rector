@@ -4,7 +4,7 @@ namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceFindWhereAllWithFindAllRector\
 
 use yii\db\ActiveRecord;
 
-class Order extends ActiveRecord
+final class Order extends ActiveRecord
 {
     /**
      * @return static[]
@@ -22,7 +22,7 @@ namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceFindWhereAllWithFindAllRector\
 
 use yii\db\ActiveRecord;
 
-class Order extends ActiveRecord
+final class Order extends ActiveRecord
 {
     /**
      * @return static[]

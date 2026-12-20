@@ -4,7 +4,7 @@ namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceFindWhereOneWithFindOneRector\
 
 use yii\db\ActiveRecord;
 
-class Customer extends ActiveRecord
+final class Customer extends ActiveRecord
 {
     public static function findActive(): ?self
     {
@@ -19,7 +19,7 @@ namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceFindWhereOneWithFindOneRector\
 
 use yii\db\ActiveRecord;
 
-class Customer extends ActiveRecord
+final class Customer extends ActiveRecord
 {
     public static function findActive(): ?self
     {
