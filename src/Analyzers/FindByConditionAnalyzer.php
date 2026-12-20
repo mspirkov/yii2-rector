@@ -92,7 +92,7 @@ final class FindByConditionAnalyzer
     {
         $classReflections = $this->nodeTypeResolver->getType($findCall->class)->getObjectClassReflections();
 
-        if (\count($classReflections) !== 1) {
+        if (count($classReflections) !== 1) {
             return false;
         }
 
@@ -139,7 +139,7 @@ final class FindByConditionAnalyzer
     {
         $findReflection = $classReflection->getNativeMethod('find');
 
-        if (\in_array($findReflection->getDeclaringClass()->getName(), self::FRAMEWORK_FIND_DECLARING_CLASSES, true)) {
+        if (in_array($findReflection->getDeclaringClass()->getName(), self::FRAMEWORK_FIND_DECLARING_CLASSES, true)) {
             return true;
         }
 
@@ -153,7 +153,7 @@ final class FindByConditionAnalyzer
         $stmts = $classMethod->stmts ?? [];
         $return = $stmts[0] ?? null;
 
-        if (\count($stmts) !== 1 || !$return instanceof Return_ || !$return->expr instanceof New_) {
+        if (count($stmts) !== 1 || !$return instanceof Return_ || !$return->expr instanceof New_) {
             return false;
         }
 
@@ -168,7 +168,7 @@ final class FindByConditionAnalyzer
         $args = $new->getArgs();
 
         // The second argument of the `ActiveQuery` constructor is the configuration, which can set `where`
-        if (\count($args) !== 1 || $args[0]->unpack) {
+        if (count($args) !== 1 || $args[0]->unpack) {
             return false;
         }
 
