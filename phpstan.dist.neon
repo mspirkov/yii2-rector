@@ -46,6 +46,6 @@ parameters:
 
         -
             # The Rector problem that couldn’t be fixed: https://github.com/rectorphp/rector-src/pull/8330
-            message: '~^Parameter #1 \$node \(PhpParser\\Node\\(?:Expr|Stmt)\\\w+\) of method MSpirkov\\Yii2\\Rector\\Rules\\\w+::refactor\(\) should be contravariant with parameter \$node \(PhpParser\\Node\) of method Rector\\Contract\\Rector\\RectorInterface::refactor\(\)$~'
+            message: '~^Parameter #1 \$node \([\w\\|]+\) of method MSpirkov\\Yii2\\Rector\\Rules\\\w+::refactor\(\) should be contravariant with parameter \$node \(PhpParser\\Node\) of method Rector\\Contract\\Rector\\RectorInterface::refactor\(\)$~'
             identifier: method.childParameterType
             path: src/Rules/*.php
