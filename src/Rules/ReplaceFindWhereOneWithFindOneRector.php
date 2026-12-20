@@ -78,7 +78,7 @@ final class ReplaceFindWhereOneWithFindOneRector extends AbstractRector implemen
         }
 
         // `findOne()` has no parameter for the `$params` of `where()`
-        if (\count($whereCall->getArgs()) !== 1) {
+        if (count($whereCall->getArgs()) !== 1) {
             return null;
         }
 

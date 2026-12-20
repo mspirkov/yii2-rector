@@ -10,6 +10,8 @@ use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 
 /**
  * Checks the kinds of PHPDoc type nodes.
+ *
+ * @internal
  */
 final class TypeAnalyzer
 {

@@ -2,12 +2,12 @@
 
 namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceExistenceCheckWithExistsRector\Fixture;
 
-use MSpirkov\Yii2\Rector\Tests\Rules\ReplaceExistenceCheckWithExistsRector\Source\NonQueryCountable;
+use MSpirkov\Yii2\Rector\Tests\Rules\ReplaceExistenceCheckWithExistsRector\Source\NonQueryObject;
 
 class SomeService
 {
-    public function hasRows(NonQueryCountable $countable): bool
+    public function hasRows(NonQueryObject $object): bool
     {
-        return $countable->one() !== null;
+        return $object->one() !== null;
     }
 }
