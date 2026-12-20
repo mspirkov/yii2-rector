@@ -8,6 +8,6 @@ class SomeService
 {
     public function hasRows(Query $query): bool
     {
-        return $query->count('id') > 0;
+        return $query->count() > 0;
     }
 }

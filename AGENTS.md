@@ -275,7 +275,7 @@ it.
   `getNodeTypes()`, `refactor()`, `configure()`) don't.
 - A constant or property whose values need explaining gets the explanation as its docblock's
   description, above the `@var` tag if it has one (see
-  `ReplaceExistenceCheckWithExistsRector::COUNT_POLARITY_BY_OPERATOR`).
+  `RemoveRedundantPropertyTagsRector::KNOWN_MAGIC_ACCESSOR_DECLARING_CLASSES`).
 - A single-sentence `//` comment has no trailing period; a longer one, like every PHPDoc
   description, is full sentences. A `//` comment that follows a statement has a blank line above
   it; one that opens a block doesn't.

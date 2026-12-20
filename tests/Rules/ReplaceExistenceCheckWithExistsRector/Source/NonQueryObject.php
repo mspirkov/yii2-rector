@@ -4,13 +4,8 @@ declare(strict_types=1);
 
 namespace MSpirkov\Yii2\Rector\Tests\Rules\ReplaceExistenceCheckWithExistsRector\Source;
 
-final class NonQueryCountable
+final class NonQueryObject
 {
-    public function count(): int
-    {
-        return 0;
-    }
-
     /**
      * @return mixed
      */
