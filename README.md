@@ -247,7 +247,7 @@ Add (or correct) `@property`/`@property-read`/`@property-write` tags on a `yii\b
 
 ### MergeModelRulesRector
 
-Merge `yii\base\Model::rules()` entries that configure the same validator with the same options but a different attribute into one entry, combining their attributes into a single array (an attribute already present in another merged entry is not duplicated). Two entries only merge when everything after the attribute(s) — the validator and any options — is identical; a `rules()` body that isn't a single `return [...]` of literal rule arrays is left untouched
+Merge `yii\base\Model::rules()` entries that configure the same validator with the same options but a different attribute into one entry, combining their attributes into a single array (an attribute already present in another merged entry is not duplicated). Two entries only merge when everything after the attribute(s) — the validator and any options — is identical and no rule between them validates an attribute of the later entry, so every attribute is still validated in the same order; a `rules()` body that isn't a single `return [...]` of literal rule arrays is left untouched
 
 ```diff
  class LoginForm extends Model

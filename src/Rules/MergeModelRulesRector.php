@@ -8,6 +8,7 @@ use PhpParser\Node;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Return_;
@@ -27,8 +28,9 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
             . 'options but a different attribute into one entry, combining their attributes into a '
             . 'single array (an attribute already present in another merged entry is not duplicated). '
             . 'Two entries only merge when everything after the attribute(s) — the validator and any '
-            . 'options — is identical; a `rules()` body that isn\'t a single `return [...]` of literal '
-            . 'rule arrays is left untouched',
+            . 'options — is identical and no rule between them validates an attribute of the later entry, '
+            . 'so every attribute is still validated in the same order; a `rules()` body that isn\'t a '
+            . 'single `return [...]` of literal rule arrays is left untouched',
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
@@ -91,7 +93,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
         }
 
         $tuples = $this->resolveTuples($topArray);
-        $groups = $this->groupMergeableIndices($tuples);
+        $groups = $this->groupMergeableIndices($tuples, $this->resolveAttributeNamesByIndex($topArray));
 
         if ($groups === []) {
             return null;
@@ -136,6 +138,11 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
         $tuples = [];
 
         foreach ($topArray->items as $index => $topItem) {
+            // A key lets other code refer to the rule, e.g. to unset it from `parent::rules()` in a subclass
+            if ($topItem->key !== null) {
+                continue;
+            }
+
             $tuple = $this->parseTuple($topItem);
 
             if ($tuple !== null) {
@@ -159,8 +166,7 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
      */
     private function parseTuple(ArrayItem $topItem): ?array
     {
-        // A key lets other code refer to the rule, e.g. to unset it from `parent::rules()` in a subclass
-        if ($topItem->byRef || $topItem->unpack || $topItem->key !== null) {
+        if ($topItem->byRef || $topItem->unpack) {
             return null;
         }
 
@@ -226,29 +232,157 @@ final class MergeModelRulesRector extends AbstractRector implements DocumentedRu
     }
 
     /**
+     * Returns the names of the attributes each rule in the array validates, by the rule's position, with `null` for a
+     * rule whose attributes the code doesn't tell, e.g. a spread or a rule naming an attribute by a constant.
+     *
+     * @return list<list<string>|null>
+     */
+    private function resolveAttributeNamesByIndex(Array_ $topArray): array
+    {
+        $attributeNamesByIndex = [];
+
+        foreach ($topArray->items as $topItem) {
+            $tuple = $this->parseTuple($topItem);
+            $attributeNamesByIndex[] = $tuple === null ? null : $this->resolveAttributeNames($tuple['attrExprs']);
+        }
+
+        return $attributeNamesByIndex;
+    }
+
+    /**
+     * Returns the names of the given attributes, or `null` when any of them isn't a string literal.
+     *
+     * @param list<Expr> $attrExprs
+     *
+     * @return list<string>|null
+     */
+    private function resolveAttributeNames(array $attrExprs): ?array
+    {
+        $names = [];
+
+        foreach ($attrExprs as $attrExpr) {
+            if (!$attrExpr instanceof String_) {
+                return null;
+            }
+
+            // Yii strips the `!` that marks an attribute as unsafe before validating it
+            $names[] = ltrim($attrExpr->value, '!');
+        }
+
+        return $names;
+    }
+
+    /**
+     * Returns the groups of rules to merge, each a rule that stays in place followed by the later rules merged into
+     * it. Each rule merges into the first earlier rule with the same validator and options that stays in place and
+     * leaves no rule validating one of its attributes between the two, or stays in place itself when there's none.
+     *
      * @param list<array{index: int, attrExprs: list<Expr>, restItems: list<ArrayItem>, tupleArray: Array_}> $tuples
+     * @param list<list<string>|null> $attributeNamesByIndex
      *
      * @return list<list<int>>
      */
-    private function groupMergeableIndices(array $tuples): array
+    private function groupMergeableIndices(array $tuples, array $attributeNamesByIndex): array
     {
-        $indicesByKey = [];
+        $keysByIndex = [];
 
         foreach ($tuples as $tuple) {
             // The validator and the options print the same, whatever their formatting and comments
-            $key = $this->nodeComparator->printWithoutComments($tuple['restItems']);
-            $indicesByKey[$key][] = $tuple['index'];
+            $keysByIndex[$tuple['index']] = $this->nodeComparator->printWithoutComments($tuple['restItems']);
+        }
+
+        // The index each rule's attributes are validated at once merged: its own, or that of the rule it merges into
+        $finalIndices = [];
+        $keptIndicesByKey = [];
+        $mergedIndicesByTargetIndex = [];
+
+        foreach ($attributeNamesByIndex as $index => $attributeNames) {
+            $key = $keysByIndex[$index] ?? null;
+            $targetIndex = $key === null ? null : $this->findTargetIndex(
+                $keptIndicesByKey[$key] ?? [],
+                $this->resolveEarliestTargetIndex($attributeNames, $attributeNamesByIndex, $finalIndices),
+            );
+
+            if ($targetIndex === null) {
+                $finalIndices[$index] = $index;
+
+                if ($key !== null) {
+                    $keptIndicesByKey[$key][] = $index;
+                }
+
+                continue;
+            }
+
+            $finalIndices[$index] = $targetIndex;
+            $mergedIndicesByTargetIndex[$targetIndex][] = $index;
         }
 
         $groups = [];
 
-        foreach ($indicesByKey as $indices) {
-            if (count($indices) >= 2) {
-                $groups[] = $indices;
-            }
+        foreach ($mergedIndicesByTargetIndex as $targetIndex => $mergedIndices) {
+            $groups[] = array_merge([$targetIndex], $mergedIndices);
         }
 
         return $groups;
+    }
+
+    /**
+     * Returns the lowest index a rule's attributes can be validated at, given where the attributes of each earlier
+     * rule end up validated.
+     *
+     * @param list<string>|null $attributeNames
+     * @param list<list<string>|null> $attributeNamesByIndex
+     * @param array<int, int> $finalIndices
+     */
+    private function resolveEarliestTargetIndex(
+        ?array $attributeNames,
+        array $attributeNamesByIndex,
+        array $finalIndices
+    ): int {
+        $earliestIndex = 0;
+
+        foreach ($finalIndices as $earlierIndex => $finalIndex) {
+            // Validators run in the order of `rules()` and can change a value or skip an attribute that already has
+            // an error, so an attribute must not move before a rule that validated it earlier, e.g. a `default` that
+            // fills the value a `required` checks.
+            if ($this->canShareAttribute($attributeNamesByIndex[$earlierIndex], $attributeNames)) {
+                $earliestIndex = max($earliestIndex, $finalIndex);
+            }
+        }
+
+        return $earliestIndex;
+    }
+
+    /**
+     * Returns the first of the given ascending indices that is at least the earliest one, or `null` when there's none.
+     *
+     * @param list<int> $keptIndices
+     */
+    private function findTargetIndex(array $keptIndices, int $earliestIndex): ?int
+    {
+        foreach ($keptIndices as $keptIndex) {
+            if ($keptIndex >= $earliestIndex) {
+                return $keptIndex;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns whether two rules may validate a common attribute, which is always the case when the attributes of
+     * either of them are unknown (`null`).
+     *
+     * @param list<string>|null $firstNames
+     * @param list<string>|null $secondNames
+     */
+    private function canShareAttribute(?array $firstNames, ?array $secondNames): bool
+    {
+        if ($firstNames === null || $secondNames === null) {
+            return true;
+        }
+
+        return array_intersect($firstNames, $secondNames) !== [];
     }
 
     /**
