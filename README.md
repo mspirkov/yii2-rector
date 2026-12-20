@@ -172,7 +172,7 @@ that API: after an update, Rector may change code it left alone before, so revie
 | [ReplaceGetterWithPropertyRector](#replacegetterwithpropertyrector) | Replace a `yii\base\BaseObject` getter call with the equivalent magic-property access, when the property is documented via a class-level `@property` or `@property-read` tag whose type matches the getter's return type, and there is no public native property of the same name (which would bypass the getter entirely) |
 | [ReplaceSetterWithPropertyRector](#replacesetterwithpropertyrector) | Replace a `yii\base\BaseObject` setter call with the equivalent magic-property assignment, when the property is documented via a class-level `@property` or `@property-write` tag whose type matches the setter's parameter type, and there is no public native property of the same name (which would bypass the setter entirely) |
 | [ReplaceTraceWithDebugRector](#replacetracewithdebugrector) | Replace the deprecated `Yii::trace()` call with `Yii::debug()` |
-| [ReplaceWhereEqualityConditionWithArrayRector](#replacewhereequalityconditionwitharrayrector) | Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition (interpolated or concatenated) with the safer array condition format |
+| [ReplaceWhereEqualityConditionWithArrayRector](#replacewhereequalityconditionwitharrayrector) | Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition of a `yii\db\Query` that inserts an integer value (by interpolation or concatenation) with the equivalent array condition format |
 
 <!-- rules-table:end -->
 
@@ -483,13 +483,16 @@ Replace the deprecated `Yii::trace()` call with `Yii::debug()`
 
 ### ReplaceWhereEqualityConditionWithArrayRector
 
-Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition (interpolated or concatenated) with the safer array condition format
+Replace a single-column string `where()`/`andWhere()`/`orWhere()` condition of a `yii\db\Query` that inserts an integer value (by interpolation or concatenation) with the equivalent array condition format
 
 ```diff
--$query->where("column = $value");
--$query->andWhere('column = ' . $value);
-+$query->where(['column' => $value]);
-+$query->andWhere(['column' => $value]);
+ public function filterOrders(Query $query, int $customerId, int $status): void
+ {
+-    $query->where("customer_id = $customerId");
+-    $query->andWhere('status = ' . $status);
++    $query->where(['customer_id' => $customerId]);
++    $query->andWhere(['status' => $status]);
+ }
 ```
 
 <!-- rules-list:end -->
