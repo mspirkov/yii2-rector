@@ -1,4 +1,6 @@
-<img src="https://github.com/user-attachments/assets/187ca516-64e2-47eb-ba42-f05ce82ca055" />
+<img alt="Rector extension for Yii2" src="https://github.com/user-attachments/assets/187ca516-64e2-47eb-ba42-f05ce82ca055" />
+
+# Rector extension for Yii2
 
 [![PHP](https://img.shields.io/badge/%3E%3D7.4-7A86B8.svg?style=for-the-badge&logo=php&logoColor=white&label=PHP)](https://www.php.net/releases/7_4_0.php)
 [![Yii2](https://img.shields.io/badge/%3E%3D2.0.53-247BA0.svg?style=for-the-badge&logo=yii&logoColor=white&label=Yii)](https://github.com/yiisoft/yii2/releases/tag/2.0.53)
@@ -8,10 +10,9 @@
 [![Coverage](https://img.shields.io/codecov/c/github/mspirkov/yii2-rector.svg?branch=main&style=for-the-badge&logo=codecov&logoColor=white&label=Coverage)](https://codecov.io/github/mspirkov/yii2-rector)
 [![PHPStan Level Max](https://img.shields.io/badge/Max-7A86B8.svg?style=for-the-badge&label=PHPStan%20Level)](https://github.com/mspirkov/yii2-rector/blob/main/phpstan.dist.neon)
 
-A set of [Rector](https://getrector.com) rules for [Yii2](https://github.com/yiisoft/yii2) projects that I put together for my own day-to-day work.
-They make refactoring a Yii2 codebase easier and help keep it cleaner, automating the framework-specific patterns
-— magic properties, `ActiveRecord`/`Query` calls, accumulated deprecations — that a generic Rector set has no way
-to know about.
+[Rector](https://getrector.com) extension for [Yii2](https://github.com/yiisoft/yii2) with rules for automated
+refactoring. It replaces deprecated Yii2 APIs, simplifies `ActiveRecord` and `Query` calls and model `rules()`, turns
+getters and setters into magic properties, and keeps PHPDoc `@property` tags in sync with the code.
 
 ## Support
 

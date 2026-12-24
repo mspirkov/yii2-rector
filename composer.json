@@ -1,10 +1,12 @@
 {
     "name": "mspirkov/yii2-rector",
-    "description": "A set of Rector rules for projects using the Yii2 framework",
+    "description": "Rector extension for Yii2: automated refactoring of deprecated APIs, ActiveRecord queries, magic properties and PHPDoc",
     "keywords": [
         "yii",
         "yii2",
-        "rector"
+        "rector",
+        "refactoring",
+        "code quality"
     ],
     "type": "rector-extension",
     "license": "MIT",
