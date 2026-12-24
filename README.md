@@ -1,4 +1,4 @@
-<img alt="Rector extension for Yii2" src="https://github.com/user-attachments/assets/187ca516-64e2-47eb-ba42-f05ce82ca055" />
+<img alt="Rector extension for Yii2" src="https://github.com/user-attachments/assets/c8da6c00-e055-4606-8ec1-6cb07f2f0784" />
 
 # Rector extension for Yii2
 
