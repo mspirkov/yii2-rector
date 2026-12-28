@@ -21,6 +21,8 @@ final class RulesDocumentationTest extends AbstractLazyTestCase
 
     private const README_PATH = __DIR__ . '/../README.md';
 
+    private const REFERENCE_PATH = __DIR__ . '/../docs/rules.md';
+
     private const SECTION_START = '<!-- rules-list:start -->';
 
     private const SECTION_END = '<!-- rules-list:end -->';
@@ -29,25 +31,28 @@ final class RulesDocumentationTest extends AbstractLazyTestCase
 
     private const TABLE_SECTION_END = '<!-- rules-table:end -->';
 
-    public function testReadmeRulesSectionMatchesRuleDefinitions(): void
+    public function testRulesDocumentationMatchesRuleDefinitions(): void
     {
         $this->expectNotToPerformAssertions();
 
-        $expectedTable = $this->renderRulesTable();
-        $expectedSection = $this->renderRulesSection();
+        $isTableChanged = $this->regenerateSection(
+            self::README_PATH,
+            self::TABLE_SECTION_START,
+            self::TABLE_SECTION_END,
+            $this->renderRulesTable()
+        );
 
-        $readme = (string) file_get_contents(self::README_PATH);
-        $actualTable = $this->extractSection($readme, self::TABLE_SECTION_START, self::TABLE_SECTION_END);
-        $actualSection = $this->extractSection($readme, self::SECTION_START, self::SECTION_END);
+        $isReferenceChanged = $this->regenerateSection(
+            self::REFERENCE_PATH,
+            self::SECTION_START,
+            self::SECTION_END,
+            $this->renderRulesSection()
+        );
 
-        $readme = $this->replaceSection($readme, self::TABLE_SECTION_START, self::TABLE_SECTION_END, $expectedTable);
-        $readme = $this->replaceSection($readme, self::SECTION_START, self::SECTION_END, $expectedSection);
-        file_put_contents(self::README_PATH, $readme);
-
-        if ($actualTable !== $expectedTable || $actualSection !== $expectedSection) {
+        if ($isTableChanged || $isReferenceChanged) {
             self::markTestIncomplete(
-                'The "Rules" section in README.md was out of date with the rules\' getRuleDefinition() '
-                    . 'and has just been regenerated — review the diff and commit it.'
+                'The rules table in README.md or the rule reference in docs/rules.md was out of date with the rules\' '
+                    . 'getRuleDefinition() and has just been regenerated — review the diff and commit it.'
             );
         }
     }
@@ -99,7 +104,7 @@ final class RulesDocumentationTest extends AbstractLazyTestCase
         $shortName = (new ReflectionClass($rule))->getShortName();
 
         return sprintf(
-            '| [%s](#%s) | %s |',
+            '| [%s](docs/rules.md#%s) | %s |',
             $shortName,
             strtolower($shortName),
             $this->extractFirstSentence($this->getRuleDefinition($rule)->getDescription())
@@ -128,7 +133,7 @@ final class RulesDocumentationTest extends AbstractLazyTestCase
         $ruleDefinition = $this->getRuleDefinition($rule);
 
         $parts = [
-            '### ' . (new ReflectionClass($rule))->getShortName(),
+            '## ' . (new ReflectionClass($rule))->getShortName(),
             $ruleDefinition->getDescription(),
         ];
 
@@ -180,31 +185,42 @@ final class RulesDocumentationTest extends AbstractLazyTestCase
         return "```diff\n{$diff}\n```";
     }
 
-    private function extractSection(string $readme, string $sectionStart, string $sectionEnd): ?string
-    {
-        $start = strpos($readme, $sectionStart);
-        $end = strpos($readme, $sectionEnd);
-
-        if ($start === false || $end === false) {
-            return null;
-        }
-
-        $section = substr($readme, $start, $end + strlen($sectionEnd) - $start) . '';
-
-        return $section !== '' ? $section : null;
-    }
-
-    private function replaceSection(string $readme, string $sectionStart, string $sectionEnd, string $newSection): string
-    {
-        $currentSection = $this->extractSection($readme, $sectionStart, $sectionEnd);
+    /**
+     * Writes the new section to the file and returns whether it differs from the previous one.
+     */
+    private function regenerateSection(
+        string $path,
+        string $sectionStart,
+        string $sectionEnd,
+        string $newSection
+    ): bool {
+        $document = (string) file_get_contents($path);
+        $currentSection = $this->extractSection($document, $sectionStart, $sectionEnd);
         if ($currentSection === null) {
             throw new RuntimeException(sprintf(
-                'README.md is missing the "%s" / "%s" markers.',
+                '"%s" is missing the "%s" / "%s" markers.',
+                $path,
                 $sectionStart,
                 $sectionEnd
             ));
         }
 
-        return str_replace($currentSection, $newSection, $readme);
+        file_put_contents($path, str_replace($currentSection, $newSection, $document));
+
+        return $currentSection !== $newSection;
+    }
+
+    private function extractSection(string $document, string $sectionStart, string $sectionEnd): ?string
+    {
+        $start = strpos($document, $sectionStart);
+        $end = strpos($document, $sectionEnd);
+
+        if ($start === false || $end === false) {
+            return null;
+        }
+
+        $section = substr($document, $start, $end + strlen($sectionEnd) - $start) . '';
+
+        return $section !== '' ? $section : null;
     }
 }
