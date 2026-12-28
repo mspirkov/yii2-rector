@@ -14,8 +14,9 @@ Only the following is covered by this promise:
 - The fully qualified class name of every rule in the `MSpirkov\Yii2\Rector\Rules` namespace, used with
   `->withRules([...])`, `->withSkip([...])` and `->withConfiguredRule()`.
 - The set each rule belongs to.
-- The configuration options of the configurable rules, described in [README.md](README.md#configuring-a-rule): their
-  names, which are the string keys such as `'skippedClasses'`, and the shape of the values they accept.
+- The configuration options of the configurable rules, described in
+  [docs/configuration.md](docs/configuration.md#configuring-a-rule): their names, which are the string keys such as
+  `'skippedClasses'`, and the shape of the values they accept.
 - The versions of PHP, Yii2, Rector and PHPStan the package supports, as declared in `composer.json` (see
   [Supported versions](#supported-versions)).
 

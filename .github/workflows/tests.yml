@@ -12,6 +12,7 @@ on:
       - "BC_PROMISE.md"
       - "LICENSE.md"
       - "README.md"
+      - "docs/**"
 
   pull_request:
     branches:
@@ -24,6 +25,7 @@ on:
       - "BC_PROMISE.md"
       - "LICENSE.md"
       - "README.md"
+      - "docs/**"
 
 permissions: {}
 

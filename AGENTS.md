@@ -24,8 +24,8 @@ config/
 tests/
   bootstrap.php                Loads the rector/rector preload (see gotcha #7), vendor/autoload.php,
                                 and yii2's Yii.php for PHPUnit
-  RulesDocumentationTest.php   Regenerates README.md's "Rules" section from every rule's
-                                getRuleDefinition() — see "README.md is generated" below
+  RulesDocumentationTest.php   Regenerates the rules table in README.md and docs/rules.md from every
+                                rule's getRuleDefinition() — see "The rules documentation is generated" below
   Rules/<RuleName>/
     <RuleName>Test.php          extends Rector\Testing\PHPUnit\AbstractRectorTestCase
     Config/configured_rule.php  Minimal RectorConfig that registers only the rule under test
@@ -38,7 +38,10 @@ rector.php                     This repo's OWN self-check config (generic core r
                                 tools/rector/ rules, not this package's own rules — see "Self-linting" below)
 phpstan.dist.neon              level: max + several strict rule packs, analyses src/ + tests/ + tools/
 .php-cs-fixer.dist.php         Code style
-README.md                      Has a machine-generated "Rules" section — never hand-edit it
+README.md                      Has a machine-generated rules table — never hand-edit it
+docs/
+  configuration.md             Enabling, skipping and configuring rules. Starts with a list of its headings
+  rules.md                     Machine-generated rule reference — never hand-edit it
 ```
 
 ## Adding a new rule — step by step
@@ -84,9 +87,9 @@ README.md                      Has a machine-generated "Rules" section — never
    (name, shape, default). Don't describe implementation-level subtleties or edge-case behavior
    there (e.g. "an implicit `mixed` won't overwrite an already-more-precise tag, but an explicit one
    will") — that reasoning belongs in the code itself (names, and comments as described in "Code
-   comments" below), not in the user-facing/README-facing description text. This text
-   ends up verbatim in `README.md` (see below), so it should read like end-user documentation, not
-   an implementation note.
+   comments" below), not in the user-facing description text. This text
+   ends up verbatim in `docs/rules.md`, and its first sentence in `README.md` (see below), so it
+   should read like end-user documentation, not an implementation note.
 
 2. **Register it** in exactly one of `config/sets/deprecation.php`, `code-quality.php` or `phpdoc.php`
    (`$rectorConfig->rules([...])`, alphabetical), matching what the rule does, so it's part of the
@@ -201,17 +204,18 @@ Follow the standard `rector/rector` fixture-test convention:
   resolves it for every fixture automatically. `Source/` is only for classes this project itself
   authors as reusable fixture scaffolding.
 
-## README.md is generated — never hand-edit the "Rules" section
+## The rules documentation is generated — never hand-edit it
 
 `tests/RulesDocumentationTest.php` scans `src/Rules/*.php`, instantiates every rule class, and
 renders each one's `getRuleDefinition()` (description + a real unified diff of its code sample,
 via `sebastian/diff`'s `Differ`/`DiffOnlyOutputBuilder`) into the block between the `<!-- rules-list:start -->` /
-`<!-- rules-list:end -->` markers in `README.md`.
+`<!-- rules-list:end -->` markers in `docs/rules.md`. The first sentence of each description goes into the
+table between the `<!-- rules-table:start -->` / `<!-- rules-table:end -->` markers in `README.md`.
 
-**The test *always* rewrites that section on every run, then asserts the freshly-generated content
+**The test *always* rewrites both sections on every run, then asserts the freshly-generated content
 equals what was there before the write.** So it never needs an opt-in flag to refresh itself — but
 it does mean: if you change a rule's `getRuleDefinition()` (or add/
-remove a rule) and don't re-run the suite, `git status`/the next CI run will show README.md as
+remove a rule) and don't re-run the suite, `git status`/the next CI run will show these files as
 dirty, which is the point — the test run itself is what keeps the docs honest, and it fails on any
 run where it had to change something, forcing you to review and commit the diff rather than let it
 drift silently.
